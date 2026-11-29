@@ -2,8 +2,12 @@
 
 ## [0.8.6]
 
-- Render Logseq macros through the shared core renderer so macros and Markdown
-  produce the same HTML.
+- Render Logseq macros through the shared core renderer so a macro and the
+  Markdown it stands for produce the same HTML.
+- Leave a macro as written when an extra comma leaves an unknown position,
+  instead of dropping the rest of the annotation.
+- Convert the new grouped double and per-character ruby HTML back to Markdown
+  and macros.
 - Use the canonical stylesheet with Logseq spacing, including the new ruby
   layout.
 - Document the macro path for several annotations in one block.

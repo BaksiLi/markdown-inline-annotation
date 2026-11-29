@@ -440,6 +440,24 @@ test("renders deeply nested bases through the source and model APIs", () => {
   assert.equal(renderInlineAnnotationModelToHtml(findInlineAnnotationModel(source)), html);
 });
 
+test("groups every nested ruby that sits in an outer ruby base", () => {
+  const html = renderInlineAnnotationsToHtml("[[[a]^^(A)b]^^(B)c]^_(C)", { inlineStyles: false });
+  assert.equal(html,
+    '<ruby class="ia-ruby ia-ruby-under"><span class="ia-ruby-group">' +
+      '<ruby class="ia-ruby ia-ruby-over"><span class="ia-ruby-group">' +
+        '<ruby class="ia-ruby ia-ruby-over">a<rp>(</rp><rt>A</rt><rp>)</rp></ruby>' +
+      '</span>b<rp>(</rp><rt>B</rt><rp>)</rp></ruby>' +
+    '</span>c<rp>(</rp><rt>C</rt><rp>)</rp></ruby>');
+});
+
+test("keeps inline emphasis marks off the ruby text of a mixed ruby", () => {
+  const html = renderInlineAnnotationsToHtml("[漢]^_(かん)^^(..)");
+  const noMarks = ' style="text-emphasis:none;-webkit-text-emphasis:none"';
+  assert.ok(html.includes(`<rp${noMarks}>(</rp><rt${noMarks}>かん</rt><rp${noMarks}>)</rp>`));
+  assert.ok(!renderInlineAnnotationsToHtml("[漢]^_(かん)^^(..)", { inlineStyles: false }).includes("style="));
+  assert.ok(!renderInlineAnnotationsToHtml("[漢]^^(かん)").includes("text-emphasis"));
+});
+
 test("bounded scans preserve UTF-16 source ranges and pipe/chain equivalence", () => {
   const prefix = "😀 prefix ";
   const bases = ["字", "𠮷野", "e\u0301", "word pair", String.raw`a\[b\]`, "[字]^^(inner)"];

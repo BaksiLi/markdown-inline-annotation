@@ -1,6 +1,11 @@
 import { syntaxTree } from "@codemirror/language";
 import type { EditorView } from "@codemirror/view";
 import {
+  MARKDOWN_FORMATTING_KINDS,
+  type MarkdownFormattingDelimiter,
+  type MarkdownFormattingKind,
+} from "./live-preview-decoration-plan";
+import {
   collectFallbackHostMarkdownRanges,
   mergeSourceRanges,
   type SourceRange,
@@ -118,4 +123,46 @@ export function collectLivePreviewHostRanges(
   provider: LivePreviewHostRangeProvider = syntaxTreeLivePreviewHostRangeProvider
 ): SourceRange[] {
   return provider(context);
+}
+
+/**
+ * Returns the host's emphasis, strong, and strikethrough markers on a line in document
+ * coordinates. Obsidian names a marker node like `formatting formatting-em em`. Returns
+ * undefined when the line has not been parsed yet.
+ */
+export function collectSyntaxTreeFormattingDelimiters(
+  tree: SyntaxTreeLike & { length?: number },
+  lineFrom: number,
+  lineTo: number
+): MarkdownFormattingDelimiter[] | undefined {
+  if (typeof tree.iterate !== "function" || (tree.length ?? 0) < lineTo) return;
+  const delimiters: MarkdownFormattingDelimiter[] = [];
+  tree.iterate({
+    from: lineFrom,
+    to: lineTo,
+    enter(...args) {
+      const node = normalizeSyntaxNode(args);
+      if (!node || node.from < lineFrom || node.to > lineTo) return;
+      const kinds = formattingKinds(node.name);
+      if (kinds.length > 0) delimiters.push({ from: node.from, to: node.to, kinds });
+    },
+  });
+  return delimiters.sort((a, b) => a.from - b.from);
+}
+
+function formattingKinds(nodeName: string): MarkdownFormattingKind[] {
+  const classes = nodeName.split(/[\s_]+/);
+  return MARKDOWN_FORMATTING_KINDS.filter((kind) => classes.includes(`formatting-${kind}`));
+}
+
+export function collectLivePreviewFormattingDelimiters(
+  view: EditorView,
+  lineFrom: number,
+  lineTo: number
+): MarkdownFormattingDelimiter[] | undefined {
+  try {
+    return collectSyntaxTreeFormattingDelimiters(syntaxTree(view.state), lineFrom, lineTo);
+  } catch {
+    return;
+  }
 }

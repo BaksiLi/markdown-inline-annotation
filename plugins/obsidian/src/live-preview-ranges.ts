@@ -20,7 +20,7 @@ export interface InlineAnnotationLivePreviewRange {
   from: number;
   to: number;
   model: InlineAnnotationModel;
-  resetMarkdownEmphasisAfter: boolean;
+  resetMarkdownFormattingAfter: boolean;
   source: string;
 }
 
@@ -37,8 +37,10 @@ function touchesSelection(from: number, to: number, selections: readonly TextSel
   return false;
 }
 
-function mayLeakMarkdownEmphasis(source: string): boolean {
-  return source.includes("^_(") || source.includes("*");
+// Obsidian can read the `_` in `^_(`, or a `*`, `_`, or `~` in a slot, as a formatting opener
+// that pairs with a closer later on the line.
+function mayLeakMarkdownFormatting(source: string): boolean {
+  return /[*_~]/.test(source);
 }
 
 function isContainedByHostRange(model: InlineAnnotationModel, hostSkipRanges: readonly SourceRange[]): boolean {
@@ -47,9 +49,9 @@ function isContainedByHostRange(model: InlineAnnotationModel, hostSkipRanges: re
 
 export interface InlineAnnotationLivePreviewLineRanges {
   ranges: InlineAnnotationLivePreviewRange[];
-  // Obsidian reads the `_` in `^_(` or a `*` as an unclosed emphasis opener. When the caret
-  // shows such an annotation as source, this is where that phantom emphasis can start.
-  revealedEmphasisFrom?: number;
+  // When the caret shows an annotation as source, this is the first one that can open host
+  // formatting.
+  revealedFormatting?: { from: number; to: number };
 }
 
 function collectAnnotationRanges(
@@ -62,7 +64,7 @@ function collectAnnotationRanges(
   hostSkipRanges: readonly SourceRange[]
 ): InlineAnnotationLivePreviewLineRanges {
   const ranges: InlineAnnotationLivePreviewRange[] = [];
-  let revealedEmphasisFrom: number | undefined;
+  let revealedFormatting: { from: number; to: number } | undefined;
   const references: CharacterReference[] = [];
   if (text.includes("&")) projectMarkdownText(text, references);
   const models = excludeModelsStartingInReferences(
@@ -77,19 +79,19 @@ function collectAnnotationRanges(
     const to = baseOffset + model.end;
 
     if (touchesSelection(from, to, selections)) {
-      if (revealedEmphasisFrom === undefined && mayLeakMarkdownEmphasis(model.source)) revealedEmphasisFrom = from;
+      if (revealedFormatting === undefined && mayLeakMarkdownFormatting(model.source)) revealedFormatting = { from, to };
     } else {
       ranges.push({
         from,
         to,
         model,
-        resetMarkdownEmphasisAfter: mayLeakMarkdownEmphasis(model.source),
+        resetMarkdownFormattingAfter: mayLeakMarkdownFormatting(model.source),
         source: model.source,
       });
     }
   }
 
-  return { ranges, revealedEmphasisFrom };
+  return { ranges, revealedFormatting };
 }
 
 export function findInlineAnnotationLivePreviewLineRanges(

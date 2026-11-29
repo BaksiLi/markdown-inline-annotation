@@ -9,7 +9,8 @@ bullet so we can see whether its Markdown parser changes the expression.
 
 ## Check a change
 
-Run these commands from the repository root with Node.js 22 or newer.
+Run these commands from the repository root with Node.js 22.13 or newer, or
+Node.js 24. Obsidian's lint plugin does not support Node.js 23.
 
 ```sh
 npm ci

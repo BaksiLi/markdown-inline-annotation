@@ -5,7 +5,7 @@
   "description": "The Inline Annotation specification, conformance corpus, and editor integrations.",
   "license": "MIT",
   "engines": {
-    "node": ">=22"
+    "node": "^22.13.0 || >=24"
   },
   "workspaces": [
     "packages/*",

@@ -4,7 +4,7 @@ Use ruby, interlinear glosses, and line marks in a Marked document.
 Install the extension alongside Marked.
 
 ```sh
-npm install marked marked-inline-annotation
+npm install marked marked-inline-annotation markdown-it-inline-annotation
 ```
 
 Register it once on your Marked instance.
@@ -25,6 +25,7 @@ Markdown punctuation. The abbreviated form recognizes words, ideographs,
 and symbols such as emoji. Slot text is literal.
 
 Pass core rendering options such as `spaceAlignment` or `inlineStyles` to
-`inlineAnnotation()`. Applications using stylesheet rendering can import
-`markdown-it-inline-annotation/styles.css`. The extension supports Marked ^18.2.1. See the
+`inlineAnnotation()`. The canonical stylesheet,
+`markdown-it-inline-annotation/styles.css`, comes from the core package, which
+is why the install line names it directly. The extension supports Marked ^18.2.1. See the
 [Inline Annotation specification](https://github.com/BaksiLi/markdown-inline-annotation/blob/main/SPEC.md).
