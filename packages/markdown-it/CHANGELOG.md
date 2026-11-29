@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.6
+
+- Keep nested readings with their bases and stop adjacent readings from
+  touching. Reduce the vertical padding of readings so annotated lines keep the
+  paragraph rhythm.
+- Draw dots below a base with `text-emphasis` when no marks are drawn above.
+- Check annotation token metadata with a type guard.
+
 ## 0.8.5
 
 - Split the scanner, models, HTML renderer, and DOM renderer. Export the

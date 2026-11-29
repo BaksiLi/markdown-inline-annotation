@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.6
+
+- Load the canonical Inline Annotation stylesheet in Markdown preview.
+- Add an extension icon.
+
 ## 0.8.5
 
 - Use the faster shared parser in Markdown preview while preserving the

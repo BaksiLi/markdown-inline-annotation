@@ -45,8 +45,8 @@ syntax.define {
 .ia-silverbullet-preview ruby.ia-ruby rt {
   font-size: 0.625em;
   line-height: 1.2;
-  padding-inline: 0.15em;
-  padding-block: 0.04em;
+  padding-inline: 0.1em;
+  padding-block: 0;
 }
 
 .ia-silverbullet-preview ruby.ia-ruby rt,

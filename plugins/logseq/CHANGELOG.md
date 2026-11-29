@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.6]
+
+- Render Logseq macros through the shared core renderer so macros and Markdown
+  produce the same HTML.
+- Use the canonical stylesheet with Logseq spacing, including the new ruby
+  layout.
+- Document the macro path for several annotations in one block.
+
 ## [0.8.5]
 
 - Preserve Logseq's original DOM nodes when displaying inline annotations.
