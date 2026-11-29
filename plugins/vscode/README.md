@@ -14,6 +14,13 @@ The extension is a thin adapter: it installs
 through VS Code's `extendMarkdownIt` hook and loads the canonical
 Inline Annotation preview stylesheet.
 
+## Get started
+
+1. Install **Inline Ruby Annotation** from the Visual Studio Marketplace.
+2. Open a Markdown file containing `[漢字]^^(かんじ)`.
+3. Run **Markdown: Open Preview to the Side** (`⌘K V` on macOS, `Ctrl+K V`
+   elsewhere).
+
 ## Scope
 
 | Feature | Support |

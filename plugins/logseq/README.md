@@ -13,7 +13,8 @@ Logseq macros, conversion commands, and live DOM rendering.
 
 ## First annotation
 
-1. Install and enable the plugin from Logseq Marketplace.
+1. In Logseq Marketplace, search for **Furigana Ruby (^^ Syntax)**, then
+   install and enable it.
 2. Paste `[漢字]^^(かんじ)` into a bullet and leave the block to see the reading.
 3. For multiple readings in the same bullet, paste both as Logseq macros.
 

@@ -7,9 +7,20 @@
   display: inline;
 }
 
-.markdown-source-view.mod-cm6 .ia-live-preview-markdown-reset,
-.markdown-source-view.mod-cm6 .ia-live-preview-markdown-reset .cm-em {
+/* Undo host formatting that an annotation's `*`, `_`, or `~` opened past the annotation. */
+.markdown-source-view.mod-cm6 .ia-live-preview-reset-em,
+.markdown-source-view.mod-cm6 .ia-live-preview-reset-em .cm-em {
   font-style: normal;
+}
+
+.markdown-source-view.mod-cm6 .ia-live-preview-reset-strong,
+.markdown-source-view.mod-cm6 .ia-live-preview-reset-strong .cm-strong {
+  font-weight: var(--font-weight);
+}
+
+.markdown-source-view.mod-cm6 .ia-live-preview-reset-strikethrough,
+.markdown-source-view.mod-cm6 .ia-live-preview-reset-strikethrough .cm-strikethrough {
+  text-decoration: none;
 }
 
 .ia-examples {

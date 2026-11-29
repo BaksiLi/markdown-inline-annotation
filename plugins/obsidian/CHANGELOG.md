@@ -3,9 +3,13 @@
 ## 0.8.6
 
 - Add **Show syntax examples** to the command palette and plugin settings.
-- Keep a revealed `^_(` from opening a stray emphasis span in Live Preview.
+- Keep a `*`, `_`, or `~~` inside an annotation from italicizing, bolding, or
+  striking through the rest of the line in Live Preview. The reset follows the
+  host's own formatting markers, so formatting after the annotation keeps its
+  style.
 - Build the stylesheet from the canonical core CSS and `host.css`, with the
   new ruby layout. Lint with Obsidian's official ESLint and Stylelint rules.
+- Require Obsidian 1.5.1.
 
 ## 0.8.5
 

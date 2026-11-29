@@ -141,12 +141,18 @@ export function rubyToHTML(input: string): string {
 
 // Source conversion
 
-/** Macro arguments as annotation source, or undefined when the macro carries no annotation. */
+/**
+ * Macro arguments as annotation source, or undefined when the macro carries no annotation.
+ * An unknown position usually means an extra comma split the annotation, so the macro is
+ * left as written instead of dropping the rest.
+ */
 function macroToMarkup(base: string, ann: string, pos?: string): string | undefined {
-  const trimmedBase = base.trim();
+  const trimmedBase = unescape(base.trim());
   const trimmedAnn = ann.trim();
+  const position = (pos ?? "").trim().toLowerCase();
   if (!trimmedBase || !trimmedAnn || /[\r\n]/.test(trimmedBase) || /[\r\n]/.test(trimmedAnn)) return;
-  const op = pos?.trim().toLowerCase() === "under" ? "^_" : "^^";
+  if (position !== "" && position !== "over" && position !== "under") return;
+  const op = position === "under" ? "^_" : "^^";
   const slots = splitByUnescapedPipe(trimmedAnn);
   const annotation = slots.map((raw) => convertAnnotationSlot(raw, escapeMarkupAnnotation, slots.length === 1)).join("|");
   return "[" + escapeMarkupBase(trimmedBase) + "]" + op + "(" + annotation + ")";
@@ -245,17 +251,35 @@ function rubyReadings(ruby: Element): string[] {
     .filter((level) => level.trim());
 }
 
+// The core renderer wraps nested rubies in `span.ia-ruby-group` so each reading
+// stays with its base. Earlier versions placed a single inner ruby directly.
+function nestedRubies(ruby: Element): { slot: Element; inners: Element[] } | undefined {
+  const direct = firstDirectChildByTag(ruby, "ruby");
+  if (direct) return { slot: direct, inners: [direct] };
+  const group = Array.from(ruby.children).find((child) => child.tagName === "SPAN" && child.classList.contains("ia-ruby-group"));
+  if (!group) return;
+  const inners = Array.from(group.children);
+  const onlyRubies = inners.length > 0 && inners.every((child) => child.tagName === "RUBY") &&
+    group.textContent === inners.map((child) => child.textContent).join("");
+  return onlyRubies ? { slot: group, inners } : undefined;
+}
+
 function rubyMarkup(ruby: Element): string | undefined {
-  const inner = firstDirectChildByTag(ruby, "ruby");
+  const nested = nestedRubies(ruby);
   const readings = rubyReadings(ruby);
-  if (inner) {
+  if (nested) {
+    const { slot, inners } = nested;
     // The macro and two-slot source can express a grouped pair. Leave
     // partially overlapping or otherwise structured HTML in its own form.
-    const innerReadings = rubyReadings(inner);
-    const base = rubyBase(inner);
-    if (!base?.trim() || rubyBase(ruby, inner)?.trim() !== "" || innerReadings.length !== 1 || readings.length !== 1) return;
-    const op = inner.classList.contains("ia-ruby-over") ? "^^" : "^_";
-    return formatRubyMarkupLevels(base, op, [innerReadings[0], readings[0]]);
+    // Several inner rubies are per-character readings, joined again by spaces.
+    const innerReadings = inners.map(rubyReadings);
+    const bases = inners.map((inner) => rubyBase(inner));
+    const op = inners[0].classList.contains("ia-ruby-over") ? "^^" : "^_";
+    const perCharacter = inners.length > 1;
+    if (bases.some((base) => !base?.trim()) || rubyBase(ruby, slot)?.trim() !== "" || readings.length !== 1 ||
+        innerReadings.some((levels) => levels.length !== 1 || (perCharacter && /\s/.test(levels[0]))) ||
+        inners.some((inner) => (inner.classList.contains("ia-ruby-over") ? "^^" : "^_") !== op)) return;
+    return formatRubyMarkupLevels(bases.join(""), op, [innerReadings.map((levels) => levels[0]).join(" "), readings[0]]);
   }
 
   const base = rubyBase(ruby);

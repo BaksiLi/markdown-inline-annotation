@@ -21,7 +21,7 @@ export function planInlineAnnotationLivePreviewLine(
 ): InlineAnnotationLivePreviewDecorationPlan[] {
   const baseOffset = input.baseOffset ?? 0;
   const lineEnd = input.lineEnd ?? baseOffset + input.text.length;
-  const { ranges, revealedEmphasisFrom } = findInlineAnnotationLivePreviewLineRanges(
+  const { ranges, revealedFormatting } = findInlineAnnotationLivePreviewLineRanges(
     input.text,
     input.selections ?? [],
     input.options ?? OBSIDIAN_RENDER_OPTIONS,
@@ -29,5 +29,5 @@ export function planInlineAnnotationLivePreviewLine(
     input.hostSkipRanges
   );
 
-  return planInlineAnnotationLivePreviewDecorations(ranges, lineEnd, revealedEmphasisFrom);
+  return planInlineAnnotationLivePreviewDecorations(ranges, lineEnd, revealedFormatting);
 }

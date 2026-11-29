@@ -12,7 +12,16 @@ export interface RenderOutput<Content> {
   text(value: string): Content;
   join(parts: Content[]): Content;
   span(base: Content, classes: string, style: string): Content;
-  ruby(base: Content, annotation: string, classes: string, style: string, open: string, close: string): Content;
+  /** `annotationStyle` applies to the `rt` and `rp` elements. */
+  ruby(
+    base: Content,
+    annotation: string,
+    classes: string,
+    style: string,
+    open: string,
+    close: string,
+    annotationStyle: string
+  ): Content;
 }
 
 const lineStyles = new Map<string, UnderlineStyle>([[".-", "solid"], [".~", "wavy"], [".=", "double"]]);
@@ -20,6 +29,8 @@ const underlineOffset = "text-underline-offset:0.18em";
 const groupStyle = "display:inline-block;line-height:1";
 const boutenOverStyle =
   "text-emphasis:filled dot;-webkit-text-emphasis:filled dot;text-emphasis-position:over right;-webkit-text-emphasis-position:over right";
+// The canonical stylesheet keeps inherited emphasis marks off ruby text. Inline styles repeat that.
+const noEmphasisStyle = "text-emphasis:none;-webkit-text-emphasis:none";
 const boutenUnderStyle =
   "text-emphasis:filled dot;-webkit-text-emphasis:filled dot;text-emphasis-position:under right;-webkit-text-emphasis-position:under right";
 
@@ -84,6 +95,7 @@ function hasRubySlot(model: InlineAnnotationModel): boolean {
 
 interface RenderFrame<Content> {
   model: InlineAnnotationModel;
+  hasRuby: boolean;
   parts: Content[];
   cursor: number;
   end: number;
@@ -106,7 +118,8 @@ export class AnnotationRenderer<Content> {
     const style = this.options.inlineStyles
       ? `ruby-position:${position}${extraStyle ? `;${extraStyle}` : ""}`
       : "";
-    return this.output.ruby(base, value, classes, style, this.open, this.close);
+    const annotationStyle = extraStyle.includes("text-emphasis") ? noEmphasisStyle : "";
+    return this.output.ruby(base, value, classes, style, this.open, this.close, annotationStyle);
   }
 
   /**
@@ -229,6 +242,9 @@ export class AnnotationRenderer<Content> {
     // All nested bases are bounded ranges of the same source. Keep delimiter
     // lookahead shared and finish parent models after their nested bases.
     const parents: RenderFrame<Content>[] = [];
+    // Once an outer ruby lays an annotation out as part of its base, it has to stay one box.
+    let rubyAncestors = insideRubyBase ? 1 : 0;
+    const placeInBase = (rendered: Content): Content => rubyAncestors > 0 ? this.group(rendered) : rendered;
     let parts: Content[] = [];
     let cursor = 0;
     let end = input.length;
@@ -241,24 +257,23 @@ export class AnnotationRenderer<Content> {
           ? scanner.find(model.base.start, model.base.end)
           : null;
         if (nested) {
-          parents.push({ model, parts, cursor, end });
+          const hasRuby = hasRubySlot(model);
+          if (hasRuby) rubyAncestors++;
+          parents.push({ model, hasRuby, parts, cursor, end });
           ({ start: cursor, end } = model.base);
           parts = [];
           model = nested;
           continue;
         }
-        const rendered = this.renderPlainModel(model);
-        // Once an outer ruby lays this annotation out as part of its base,
-        // it has to stay one box.
-        const inRubyBase = insideRubyBase || parents.some((frame) => hasRubySlot(frame.model));
-        parts.push(inRubyBase ? this.group(rendered) : rendered);
+        parts.push(placeInBase(this.renderPlainModel(model)));
       } else {
         if (cursor < end) parts.push(this.output.text(unescapeMarkup(input.slice(cursor, end))));
         const rendered = parts.length === 1 ? parts[0] : this.output.join(parts);
         const parent = parents.pop();
         if (!parent) return rendered;
+        if (parent.hasRuby) rubyAncestors--;
         ({ parts, cursor, end } = parent);
-        parts.push(this.renderModel(parent.model, rendered, ""));
+        parts.push(placeInBase(this.renderModel(parent.model, rendered, "")));
       }
       model = scanner.find(cursor, end);
     }

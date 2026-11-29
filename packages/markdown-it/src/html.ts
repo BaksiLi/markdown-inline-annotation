@@ -18,8 +18,12 @@ const html: RenderOutput<string> = {
   span(base, classes, style) {
     return `<span class="${escapeHtml(classes)}"${styleAttribute(style)}>${base}</span>`;
   },
-  ruby(base, annotation, classes, style, open, close) {
-    return `<ruby class="${escapeHtml(classes)}"${styleAttribute(style)}>${base}<rp>${escapeHtml(open)}</rp><rt>${escapeHtml(annotation)}</rt><rp>${escapeHtml(close)}</rp></ruby>`;
+  ruby(base, annotation, classes, style, open, close, annotationStyle) {
+    const annotationAttribute = styleAttribute(annotationStyle);
+    return `<ruby class="${escapeHtml(classes)}"${styleAttribute(style)}>${base}` +
+      `<rp${annotationAttribute}>${escapeHtml(open)}</rp>` +
+      `<rt${annotationAttribute}>${escapeHtml(annotation)}</rt>` +
+      `<rp${annotationAttribute}>${escapeHtml(close)}</rp></ruby>`;
   },
 };
 

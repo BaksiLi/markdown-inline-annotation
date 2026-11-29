@@ -103,7 +103,10 @@ md.use(inlineAnnotationPlugin, {
 plain multi-word glosses grouped. `enableSpaceAlignment` remains available as a
 compatibility alias.
 
-With `inlineStyles: false`, include the canonical stylesheet:
+Load the canonical stylesheet wherever the page allows it. It sets the reading
+size, spacing, and line height that keep adjacent readings apart and annotated
+lines close to the surrounding text. Inline styles alone carry only positions
+and marks. With `inlineStyles: false`, the stylesheet is required:
 
 ```js
 import "markdown-it-inline-annotation/styles.css";

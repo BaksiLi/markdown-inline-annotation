@@ -1,5 +1,15 @@
 # Install in an Obsidian Vault
 
+## From Community plugins
+
+1. Open **Settings → Community plugins → Browse** and search for
+   **Inline Annotation (Ruby)**.
+2. Install and enable the plugin.
+3. Run **Show syntax examples** from the command palette to preview each
+   form and copy its Markdown.
+
+## From a local build
+
 From the monorepo root, install dependencies and build the shared core.
 
 ```sh

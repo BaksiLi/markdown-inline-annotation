@@ -36,13 +36,14 @@ export function renderInlineAnnotationModelToFragment(
       element.append(base);
       return element;
     },
-    ruby(base, annotation, classes, style, open, close) {
+    ruby(base, annotation, classes, style, open, close, annotationStyle) {
       const element = createElement(document.createDocumentFragment(), "ruby", classes);
       if (style) element.setAttribute("style", style);
       element.append(base);
-      createElement(element, "rp", "", open);
-      createElement(element, "rt", "", annotation);
-      createElement(element, "rp", "", close);
+      for (const [tag, text] of [["rp", open], ["rt", annotation], ["rp", close]] as const) {
+        const child = createElement(element, tag, "", text);
+        if (annotationStyle) child.setAttribute("style", annotationStyle);
+      }
       return element;
     },
   };

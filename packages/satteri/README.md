@@ -16,7 +16,16 @@ production build in a copy of the Cogitatum site with Sätteri `0.9.5`.
 
 ## Local install
 
-From a sibling consumer such as `cogitatum-dev`:
+The package exports `dist/`, so build the core and the adapter from the
+monorepo root first.
+
+```bash
+npm ci
+npm run build --workspace packages/markdown-it
+npm run build --workspace packages/satteri
+```
+
+Then install it from a sibling consumer such as `cogitatum-dev`.
 
 ```bash
 npm install ../md-inline-annotation/markdown-inline-annotation/packages/satteri

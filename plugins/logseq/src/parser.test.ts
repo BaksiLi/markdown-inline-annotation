@@ -138,7 +138,7 @@ describe("rubyToHTML — chaining", () => {
   it("mixed: bouten over + ruby under ^^(..)^_(s)", () => {
     const r = rubyToHTML("[漢字]^^(..)^_(s)");
     expect(r).toContain("<ruby");
-    expect(r).toContain("<rt>s</rt>");
+    expect(r).toContain('<rt style="text-emphasis:none;-webkit-text-emphasis:none">s</rt>');
     expect(r).toContain("ia-ruby-mixed");
     expect(r).toContain("ia-bouten-over");
     expect(r).not.toContain("ia-ruby-double");
@@ -146,7 +146,7 @@ describe("rubyToHTML — chaining", () => {
   it("mixed: ruby under + bouten over ^_(s)^^(..)", () => {
     const r = rubyToHTML("[漢字]^_(s)^^(..)");
     expect(r).toContain("<ruby");
-    expect(r).toContain("<rt>s</rt>");
+    expect(r).toContain('<rt style="text-emphasis:none;-webkit-text-emphasis:none">s</rt>');
     expect(r).toContain("ia-ruby-mixed");
     expect(r).toContain("ia-bouten-over");
   });
@@ -190,7 +190,7 @@ describe("rubyToHTML — pipe-separated special patterns", () => {
     expect(r).toContain("<ruby");
     expect(r).toContain("ia-ruby-mixed");
     expect(r).toContain("ia-bouten-over");
-    expect(r).toContain("<rt>under</rt>");
+    expect(r).toContain('<rt style="text-emphasis:none;-webkit-text-emphasis:none">under</rt>');
   });
   it("underline + ruby via pipe ^_(.-|text)", () => {
     const r = rubyToHTML("[漢字]^_(.-|over)");
@@ -553,6 +553,12 @@ describe("renderMacroRuby", () => {
   it("null for missing args", () => {
     expect(renderMacroRuby([":ruby"])).toBeNull();
   });
+  it("null when an extra comma leaves an unknown position", () => {
+    expect(renderMacroRuby([":ruby", "base", "one", "two"])).toBeNull();
+  });
+  it("reads backslashes in the base as escapes, as 0.8.5 did", () => {
+    expect(renderMacroRuby([":ruby", String.raw`a\b`, "x"])).toBe(renderMacroRuby([":ruby", "ab", "x"]));
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -565,6 +571,15 @@ describe("anyToMarkup", () => {
   it("macro under → markup", () => {
     expect(anyToMarkup("{{renderer :ruby, base, ann, under}}")).toBe("[base]^_(ann)");
   });
+  it("macro with an explicit over position → markup", () => {
+    expect(anyToMarkup("{{renderer :ruby, base, ann, Over}}")).toBe("[base]^^(ann)");
+  });
+  it.each(["{{renderer :ruby, base, one, two}}", "{{renderer :ruby, a,b, x}}"])(
+    "keeps a macro whose commas leave an unknown position: %s",
+    (macro) => {
+      expect(anyToMarkup(macro)).toBe(macro);
+    }
+  );
   it("macro → markup escapes markup delimiters", () => {
     expect(anyToMarkup("{{renderer :ruby, A[B]C, a)b}}")).toBe("[A\\[B\\]C]^^(a\\)b)");
   });
@@ -594,6 +609,19 @@ describe("anyToMarkup", () => {
   it("HTML double-level under-first → markup", () => {
     const html = '<ruby class="ia-ruby ia-ruby-over ia-ruby-double"><ruby class="ia-ruby ia-ruby-under">base<rp>(</rp><rt>x</rt><rp>)</rp></ruby><rp>(</rp><rt>y</rt><rp>)</rp></ruby>';
     expect(anyToMarkup(html)).toBe("[base]^_(x|y)");
+  });
+  it.each([
+    "[base]^^(reading)^_(gloss)",
+    "[base]^_(gloss)^^(reading)",
+    "[李太白]^^(Lǐ Tài Bái|ㄌㄧˇ ㄊㄞˋ ㄅㄞˊ)",
+    "[學校]^^(학 교)^_(school)",
+  ])("HTML rendered by the core converts back for %s", (source) => {
+    const html = anyToHTML(source);
+    expect(html).toContain("ia-ruby-group");
+    const markup = anyToMarkup(html);
+    expect(markup).not.toContain("<");
+    expect(anyToHTML(markup)).toBe(html);
+    expect(anyToHTML(anyToMacro(html))).toBe(html);
   });
   it("HTML mixed ruby over + bouten under → markup", () => {
     expect(anyToMarkup('<ruby class="ia-ruby ia-ruby-mixed ia-ruby-over ia-bouten-under">漢字<rp>(</rp><rt>かんじ</rt><rp>)</rp></ruby>')).toBe(

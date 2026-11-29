@@ -2,7 +2,8 @@ import type { Extension, Range } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, WidgetType } from "@codemirror/view";
 import { hasInlineAnnotation, type InlineAnnotationModel } from "markdown-it-inline-annotation/core";
 import { editorLivePreviewField } from "obsidian";
-import { collectLivePreviewHostRanges } from "./live-preview-host-ranges";
+import { limitFormattingResets, type MarkdownFormattingDelimiter } from "./live-preview-decoration-plan";
+import { collectLivePreviewFormattingDelimiters, collectLivePreviewHostRanges } from "./live-preview-host-ranges";
 import { planInlineAnnotationLivePreviewLine } from "./live-preview-line";
 import { renderAnnotation } from "./render-dom";
 
@@ -32,10 +33,20 @@ function livePreviewEnabled(view: EditorView): boolean {
   return view.state.field(editorLivePreviewField, false) === true;
 }
 
-function buildDecorations(view: EditorView): DecorationSet {
-  if (!livePreviewEnabled(view)) return Decoration.none;
+interface LivePreviewDecorations {
+  widgets: DecorationSet;
+  // Marks that undo host formatting leaked from an annotation. They have to wrap the host's
+  // formatting elements, since a child cannot remove a parent's line-through.
+  resets: DecorationSet;
+}
 
-  const decorations: Range<Decoration>[] = [];
+const noDecorations: LivePreviewDecorations = { widgets: Decoration.none, resets: Decoration.none };
+
+function buildDecorations(view: EditorView): LivePreviewDecorations {
+  if (!livePreviewEnabled(view)) return noDecorations;
+
+  const widgets: Range<Decoration>[] = [];
+  const resets: Range<Decoration>[] = [];
   const selections = view.state.selection.ranges.map((range) => ({ from: range.from, to: range.to }));
   const seenLines = new Set<number>();
 
@@ -56,6 +67,9 @@ function buildDecorations(view: EditorView): DecorationSet {
         lineFrom: line.from,
         lineTo: line.to,
       });
+      // Collected on the first reset plan of the line. A line the host has not parsed yet
+      // carries no host formatting, so it needs no reset.
+      let formattingDelimiters: MarkdownFormattingDelimiter[] | undefined;
       for (const plan of planInlineAnnotationLivePreviewLine({
         text,
         selections,
@@ -64,7 +78,7 @@ function buildDecorations(view: EditorView): DecorationSet {
         hostSkipRanges,
       })) {
         if (plan.type === "replace") {
-          decorations.push(
+          widgets.push(
             Decoration.replace({
               widget: new InlineAnnotationWidget(plan.model),
               inclusive: false,
@@ -72,20 +86,23 @@ function buildDecorations(view: EditorView): DecorationSet {
           );
           continue;
         }
-        decorations.push(
-          Decoration.mark({
-            class: "ia-live-preview-markdown-reset",
-          }).range(plan.from, plan.to)
-        );
+        formattingDelimiters ??= collectLivePreviewFormattingDelimiters(view, line.from, line.to) ?? [];
+        for (const reset of limitFormattingResets(plan, formattingDelimiters)) {
+          resets.push(
+            Decoration.mark({
+              class: `ia-live-preview-reset-${reset.kind}`,
+            }).range(reset.from, reset.to)
+          );
+        }
       }
     }
   }
 
-  return Decoration.set(decorations, true);
+  return { widgets: Decoration.set(widgets, true), resets: Decoration.set(resets, true) };
 }
 
 class InlineAnnotationLivePreviewPlugin {
-  decorations: DecorationSet;
+  decorations: LivePreviewDecorations;
 
   constructor(view: EditorView) {
     this.decorations = buildDecorations(view);
@@ -99,8 +116,14 @@ class InlineAnnotationLivePreviewPlugin {
   }
 }
 
+// Obsidian supplies CodeMirror at runtime. Builds older than `outerDecorations` nest the reset
+// marks like regular decorations, where they still undo italics and bold.
+const resetDecorations = EditorView.outerDecorations ?? EditorView.decorations;
+
 export function inlineAnnotationLivePreviewExtension(): Extension {
   return ViewPlugin.fromClass(InlineAnnotationLivePreviewPlugin, {
-    decorations: (plugin) => plugin.decorations,
+    decorations: (plugin) => plugin.decorations.widgets,
+    provide: (plugin) =>
+      resetDecorations.of((view) => view.plugin(plugin)?.decorations.resets ?? Decoration.none),
   });
 }

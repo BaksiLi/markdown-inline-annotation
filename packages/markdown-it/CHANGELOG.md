@@ -2,10 +2,12 @@
 
 ## 0.8.6
 
-- Keep nested readings with their bases and stop adjacent readings from
-  touching. Reduce the vertical padding of readings so annotated lines keep the
+- Keep nested readings with their bases at every nesting depth and stop
+  adjacent readings from touching. Reduce the vertical padding of readings so annotated lines keep the
   paragraph rhythm.
 - Draw dots below a base with `text-emphasis` when no marks are drawn above.
+- Keep inline emphasis marks off the ruby text of a mixed ruby when
+  `inlineStyles` is on.
 - Check annotation token metadata with a type guard.
 
 ## 0.8.5
