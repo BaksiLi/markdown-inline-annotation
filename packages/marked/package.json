@@ -1,6 +1,6 @@
 {
   "name": "marked-inline-annotation",
-  "version": "0.8.5",
+  "version": "0.8.6",
   "description": "Inline Annotation for Marked. Render ruby, furigana, interlinear glosses, bouten, and line marks in Markdown.",
   "type": "module",
   "main": "./dist/index.js",
@@ -34,12 +34,13 @@
   "author": "Baksi Li",
   "license": "MIT",
   "dependencies": {
-    "markdown-it-inline-annotation": "^0.8.5"
+    "markdown-it-inline-annotation": "^0.8.6"
   },
   "peerDependencies": {
     "marked": "^18.2.1"
   },
   "devDependencies": {
+    "happy-dom": "^20.9.0",
     "marked": "18.2.1",
     "typescript": "^5.0.0"
   },

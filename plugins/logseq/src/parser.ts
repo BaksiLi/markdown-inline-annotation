@@ -5,7 +5,6 @@ import {
   hasInlineAnnotation,
   renderInlineAnnotationModelToHtml,
   type InlineAnnotationModel,
-  type UnderlineStyle,
 } from "markdown-it-inline-annotation/core";
 import { conversionHtmlRanges, convertOutsideCode, isEscaped } from "./source";
 
@@ -36,16 +35,6 @@ const BOUTEN_PATTERN = "..";
 const GENERATED_ANNOTATION_HTML_RE =
   /<(?:ruby|span)\b[^>]*\bclass=(?:"[^"]*\bia-(?:ruby|bouten|underline|overline)\b[^"]*"|'[^']*\bia-(?:ruby|bouten|underline|overline)\b[^']*')/i;
 
-function lineKeyword(op: RubyOp): "overline" | "underline" {
-  return op === "^^" ? "overline" : "underline";
-}
-
-function lineClasses(op: RubyOp, style: UnderlineStyle): string {
-  const keyword = lineKeyword(op);
-  if (style === "solid") return `ia-${keyword}`;
-  return `ia-${keyword} ia-${keyword}-${style}`;
-}
-
 function underlinePatternFromClasses(el: Element): string | null {
   if (el.classList.contains("ia-underline-wavy")) return ".~";
   if (el.classList.contains("ia-underline-double")) return ".=";
@@ -67,14 +56,6 @@ function firstDirectChildByTag(el: Element, tag: string): Element | null {
 
 function unescape(input: string): string {
   return input.replace(/\\(.)/g, "$1");
-}
-
-function escapeHtml(input: string): string {
-  return input
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
 }
 
 function escapeMarkupBase(input: string): string {
@@ -127,194 +108,6 @@ function splitByUnescapedPipe(input: string): string[] {
 }
 
 // ---------------------------------------------------------------------------
-// Inline style constants (for HTML portability outside Logseq)
-// ---------------------------------------------------------------------------
-
-const STYLE_BOUTEN_OVER = "text-emphasis:filled dot;-webkit-text-emphasis:filled dot;text-emphasis-position:over right;-webkit-text-emphasis-position:over right";
-const STYLE_BOUTEN_UNDER = "text-decoration:underline dotted;text-underline-offset:0.15em";
-const STYLE_RUBY_UNDER = "ruby-position:under";
-
-function underlineInlineStyle(style: UnderlineStyle): string {
-  let s = "text-decoration-line:underline;text-underline-offset:0.15em";
-  if (style === "wavy") s += ";text-decoration-style:wavy";
-  else if (style === "double") s += ";text-decoration-style:double";
-  return s;
-}
-
-function lineInlineStyle(op: RubyOp, style: UnderlineStyle): string {
-  if (op === "^_") return underlineInlineStyle(style);
-  let s = "text-decoration-line:overline";
-  if (style === "wavy") s += ";text-decoration-style:wavy";
-  else if (style === "double") s += ";text-decoration-style:double";
-  return s;
-}
-
-function boutenInlineStyle(op: RubyOp): string {
-  return op === "^^" ? STYLE_BOUTEN_OVER : STYLE_BOUTEN_UNDER;
-}
-
-/** Set both positions explicitly for nested ruby. */
-function rubyPosAttr(pos: string): string {
-  return pos === "ia-ruby-under" ? ` style="${STYLE_RUBY_UNDER}"` : ' style="ruby-position:over"';
-}
-
-/** Wrap a character in an empty-annotation ruby to preserve vertical spacing */
-function emptyRuby(char: string, pos: string): string {
-  return `<ruby class="ia-ruby ${pos}"${rubyPosAttr(pos)}>${char}<rp>(</rp><rt></rt><rp>)</rp></ruby>`;
-}
-
-// ---------------------------------------------------------------------------
-// Rendering helpers
-// ---------------------------------------------------------------------------
-
-/**
- * Bouten rendering.
- * - Over (^^): real CSS text-emphasis dots — works perfectly in Chromium.
- * - Under (^_): dotted underline fallback — text-emphasis-position:under
- *   is unreliably clipped by Logseq's Electron container. Dotted underline
- *   is semantically close and renders stably.
- */
-function renderBouten(base: string, op: RubyOp): string {
-  const pos = op === "^^" ? "ia-bouten-over" : "ia-bouten-under";
-  return `<span class="ia-bouten ${pos}" style="${boutenInlineStyle(op)}">${escapeHtml(unescape(base))}</span>`;
-}
-
-function renderLine(base: string, op: RubyOp, style: UnderlineStyle = "solid"): string {
-  return `<span class="${lineClasses(op, style)}" style="${lineInlineStyle(op, style)}">${escapeHtml(unescape(base))}</span>`;
-}
-
-/**
- * Split annotation by spaces, trimming each part
- */
-function splitBySpaces(text: string): string[] {
-  return text.split(/\s+/).filter(Boolean);
-}
-
-/**
- * Check if annotation can be auto-hidden (matches base character)
- */
-function shouldHideAnnotation(baseChar: string, annotation: string): boolean {
-  return baseChar === annotation;
-}
-
-function renderRuby(base: string, op: RubyOp, levels: string[]): string {
-  const safeBase = escapeHtml(unescape(base));
-  const capped = levels.slice(0, 2);
-  const baseChars = Array.from(unescape(base));
-
-  // --- Two levels: try per-character alignment independently for each level ---
-  if (capped.length === 2) {
-    const ann1Parts = capped[0].includes(" ") ? splitBySpaces(capped[0]) : null;
-    const ann2Parts = capped[1].includes(" ") ? splitBySpaces(capped[1]) : null;
-    const can1Align = ann1Parts !== null && ann1Parts.length === baseChars.length;
-    const can2Align = ann2Parts !== null && ann2Parts.length === baseChars.length;
-    const innerPos = op === "^^" ? "ia-ruby-over" : "ia-ruby-under";
-    const outerPos = op === "^^" ? "ia-ruby-under" : "ia-ruby-over";
-
-    if (can1Align && can2Align) {
-      // Both levels per-character aligned
-      let result = "";
-      for (let i = 0; i < baseChars.length; i++) {
-        const char = baseChars[i];
-        const a1 = ann1Parts[i];
-        const a2 = ann2Parts[i];
-        const hide1 = shouldHideAnnotation(char, a1);
-        const hide2 = shouldHideAnnotation(char, a2);
-        if (hide1 && hide2) {
-          result += emptyRuby(escapeHtml(char), innerPos);
-        } else if (hide1) {
-          result += `<ruby class="ia-ruby ${outerPos}"${rubyPosAttr(outerPos)}>${escapeHtml(char)}<rp>(</rp><rt>${escapeHtml(a2)}</rt><rp>)</rp></ruby>`;
-        } else if (hide2) {
-          result += `<ruby class="ia-ruby ${innerPos}"${rubyPosAttr(innerPos)}>${escapeHtml(char)}<rp>(</rp><rt>${escapeHtml(a1)}</rt><rp>)</rp></ruby>`;
-        } else {
-          result += `<ruby class="ia-ruby ${outerPos} ia-ruby-double"${rubyPosAttr(outerPos)}><ruby class="ia-ruby ${innerPos}"${rubyPosAttr(innerPos)}>${escapeHtml(char)}<rp>(</rp><rt>${escapeHtml(a1)}</rt><rp>)</rp></ruby><rp>(</rp><rt>${escapeHtml(a2)}</rt><rp>)</rp></ruby>`;
-        }
-      }
-      return result;
-    }
-
-    if (can1Align) {
-      // First level per-character, second level group
-      let innerRubies = "";
-      for (let i = 0; i < baseChars.length; i++) {
-        const char = baseChars[i];
-        const ann = ann1Parts[i];
-        if (shouldHideAnnotation(char, ann)) {
-          innerRubies += emptyRuby(escapeHtml(char), innerPos);
-        } else {
-          innerRubies += `<ruby class="ia-ruby ${innerPos}"${rubyPosAttr(innerPos)}>${escapeHtml(char)}<rp>(</rp><rt>${escapeHtml(ann)}</rt><rp>)</rp></ruby>`;
-        }
-      }
-      return (
-        `<ruby class="ia-ruby ${outerPos} ia-ruby-double"${rubyPosAttr(outerPos)}>` +
-        innerRubies +
-        `<rp>(</rp><rt>${escapeHtml(capped[1])}</rt><rp>)</rp></ruby>`
-      );
-    }
-
-    if (can2Align) {
-      // First level group, second level per-character
-      let innerRubies = "";
-      for (let i = 0; i < baseChars.length; i++) {
-        const char = baseChars[i];
-        const ann = ann2Parts[i];
-        if (shouldHideAnnotation(char, ann)) {
-          innerRubies += emptyRuby(escapeHtml(char), outerPos);
-        } else {
-          innerRubies += `<ruby class="ia-ruby ${outerPos}"${rubyPosAttr(outerPos)}>${escapeHtml(char)}<rp>(</rp><rt>${escapeHtml(ann)}</rt><rp>)</rp></ruby>`;
-        }
-      }
-      return (
-        `<ruby class="ia-ruby ${innerPos} ia-ruby-double"${rubyPosAttr(innerPos)}>` +
-        innerRubies +
-        `<rp>(</rp><rt>${escapeHtml(capped[0])}</rt><rp>)</rp></ruby>`
-      );
-    }
-
-    // Neither can align: standard double-level group ruby
-    return (
-      `<ruby class="ia-ruby ${outerPos} ia-ruby-double"${rubyPosAttr(outerPos)}>` +
-      `<ruby class="ia-ruby ${innerPos}"${rubyPosAttr(innerPos)}>${safeBase}<rp>(</rp><rt>${escapeHtml(capped[0])}</rt><rp>)</rp></ruby>` +
-      `<rp>(</rp><rt>${escapeHtml(capped[1])}</rt><rp>)</rp></ruby>`
-    );
-  }
-
-  // --- Single level: try per-character alignment ---
-  if (capped.length === 1 && capped[0].includes(" ")) {
-    const annParts = splitBySpaces(capped[0]);
-    if (annParts.length === baseChars.length) {
-      let result = "";
-      const pos = op === "^^" ? "ia-ruby-over" : "ia-ruby-under";
-      for (let i = 0; i < baseChars.length; i++) {
-        const char = baseChars[i];
-        const ann = annParts[i];
-        if (shouldHideAnnotation(char, ann)) {
-          result += emptyRuby(escapeHtml(char), pos);
-        } else {
-          result += `<ruby class="ia-ruby ${pos}"${rubyPosAttr(pos)}>${escapeHtml(char)}<rp>(</rp><rt>${escapeHtml(ann)}</rt><rp>)</rp></ruby>`;
-        }
-      }
-      return result;
-    }
-  }
-
-  // --- Fallback: standard group ruby ---
-  if (capped.length === 1) {
-    const pos = op === "^^" ? "ia-ruby-over" : "ia-ruby-under";
-    return `<ruby class="ia-ruby ${pos}"${rubyPosAttr(pos)}>${safeBase}<rp>(</rp><rt>${escapeHtml(capped[0])}</rt><rp>)</rp></ruby>`;
-  }
-
-  // Two levels group: nested <ruby> (Chromium doesn't support <rtc>)
-  const innerPos = op === "^^" ? "ia-ruby-over" : "ia-ruby-under";
-  const outerPos = op === "^^" ? "ia-ruby-under" : "ia-ruby-over";
-  return (
-    `<ruby class="ia-ruby ${outerPos} ia-ruby-double"${rubyPosAttr(outerPos)}>` +
-    `<ruby class="ia-ruby ${innerPos}"${rubyPosAttr(innerPos)}>${safeBase}<rp>(</rp><rt>${escapeHtml(capped[0])}</rt><rp>)</rp></ruby>` +
-    `<rp>(</rp><rt>${escapeHtml(capped[1])}</rt><rp>)</rp></ruby>`
-  );
-}
-
-// ---------------------------------------------------------------------------
 // Public API
 // ---------------------------------------------------------------------------
 
@@ -348,15 +141,20 @@ export function rubyToHTML(input: string): string {
 
 // Source conversion
 
+/** Macro arguments as annotation source, or undefined when the macro carries no annotation. */
+function macroToMarkup(base: string, ann: string, pos?: string): string | undefined {
+  const trimmedBase = base.trim();
+  const trimmedAnn = ann.trim();
+  if (!trimmedBase || !trimmedAnn || /[\r\n]/.test(trimmedBase) || /[\r\n]/.test(trimmedAnn)) return;
+  const op = pos?.trim().toLowerCase() === "under" ? "^_" : "^^";
+  const slots = splitByUnescapedPipe(trimmedAnn);
+  const annotation = slots.map((raw) => convertAnnotationSlot(raw, escapeMarkupAnnotation, slots.length === 1)).join("|");
+  return "[" + escapeMarkupBase(trimmedBase) + "]" + op + "(" + annotation + ")";
+}
+
 function macrosToMarkup(content: string): string {
   return content.replace(MACRO_RE, (match: string, base: string, ann: string, pos?: string) => {
-    const b = base.trim();
-    const a = ann.trim();
-    if (!b || !a || /[\r\n]/.test(b) || /[\r\n]/.test(a)) return match;
-    const op = pos?.trim().toLowerCase() === "under" ? "^_" : "^^";
-    const slots = splitByUnescapedPipe(a);
-    const annotation = slots.map((raw) => convertAnnotationSlot(raw, escapeMarkupAnnotation, slots.length === 1)).join("|");
-    return "[" + escapeMarkupBase(b) + "]" + op + "(" + annotation + ")";
+    return macroToMarkup(base, ann, pos) ?? match;
   });
 }
 
@@ -534,18 +332,9 @@ export function anyToHTML(content: string): string {
 // ---------------------------------------------------------------------------
 
 export function renderMacroRuby(args: string[]): string | null {
-  if (args.length < 3) return null;
-  const base = args[1]?.trim();
-  const rawAnn = args[2]?.trim();
-  if (!base || !rawAnn) return null;
-
-  const posArg = (args[3] ?? "").trim().toLowerCase();
-  const position = posArg === "under" ? "under" : "over";
-  const op: RubyOp = position === "under" ? "^_" : "^^";
-  const slot = classifyInlineAnnotationSlot(rawAnn, position);
-  if (slot.kind === "bouten") return renderBouten(base, op);
-  if (slot.kind === "line") return renderLine(base, op, slot.style);
-
-  const levels = splitByUnescapedPipe(rawAnn).map(unescape);
-  return renderRuby(base, op, levels);
+  // Macros and Markdown share the core renderer, so both forms produce the same HTML.
+  const markup = macroToMarkup(args[1] ?? "", args[2] ?? "", args[3]);
+  if (!markup) return null;
+  const model = findInlineAnnotationModel(markup);
+  return model ? renderInlineAnnotationModelToHtml(model) : null;
 }

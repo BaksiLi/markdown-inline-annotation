@@ -16,9 +16,13 @@ export type InlineAnnotationLivePreviewDecorationPlan =
 
 export function planInlineAnnotationLivePreviewDecorations(
   ranges: readonly InlineAnnotationLivePreviewRange[],
-  lineEnd: number
+  lineEnd: number,
+  revealedEmphasisFrom?: number
 ): InlineAnnotationLivePreviewDecorationPlan[] {
   const plans: InlineAnnotationLivePreviewDecorationPlan[] = [];
+  if (revealedEmphasisFrom !== undefined && revealedEmphasisFrom < lineEnd) {
+    plans.push({ type: "reset-emphasis", from: revealedEmphasisFrom, to: lineEnd });
+  }
 
   for (const range of ranges) {
     plans.push({

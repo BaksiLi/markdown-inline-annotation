@@ -6,19 +6,45 @@ Source mode intentionally keeps the original Markdown.
 ## Shared Showcase
 
 <!-- BEGIN SHARED SHOWCASE -->
-駅前の[図書館]^^(としょかん)で会いましょう。
+### Above `^^`
 
-[漢字]^^(かんじ) and cat^_(/kæt/)
+`漢字^^(かんじ)` 漢字^^(かんじ)
 
-[李太白]^^(Lǐ Tài Bái|ㄌㄧˇ ㄊㄞˋ ㄅㄞˊ)
+`[今日]^^(きょう)はいい天気ですね。` [今日]^^(きょう)はいい天気ですね。
 
-Frege 把「函數」描述為某種 [不飽和實體]^^(unsaturated entity)：它本身帶有「空位」，需要論元來「補足」才能產生一個完整的值。
+`[H₂O]^^(dihydrogen monoxide)` [H₂O]^^(dihydrogen monoxide)
 
-Read [重要語句]^^(じゅうようごく|.-) before moving on.
+### Below `^_`
 
-An [important term]^^(..)^_(.~) in context.
+`cat^_(/kæt/)` cat^_(/kæt/)
 
-The spell [[護]^^(まも)れ]^_(プロテゴ) appears in the text.
+### Both `^^ ^_`
+
+`[學校]^^(학 교)^_(school)` [學校]^^(학 교)^_(school)
+
+`[李太白]^^(Lǐ Tài Bái|ㄌㄧˇ ㄊㄞˋ ㄅㄞˊ)` [李太白]^^(Lǐ Tài Bái|ㄌㄧˇ ㄊㄞˋ ㄅㄞˊ)
+
+### Alignment
+
+`[喵喵喵]^^(miāo miāo miāo|meow nyā 야옹)` [喵喵喵]^^(miāo miāo miāo|meow nyā 야옹)
+
+`[取り返す]^^(と り かえ す)` [取り返す]^^(と り かえ す)
+
+`[𤾓𢆥𥪞𡎝𠊛些]^^(trăm năm trong cõi người ta)` [𤾓𢆥𥪞𡎝𠊛些]^^(trăm năm trong cõi người ta)
+
+### Marks
+
+`入場は[無料]^^(..)です。` 入場は[無料]^^(..)です。
+
+`漢字^_(.-)` 漢字^_(.-)
+
+`漢字^_(.~)` 漢字^_(.~)
+
+### Nested
+
+`[[護]^^(まも)れ]^_(プロテゴ)` [[護]^^(まも)れ]^_(プロテゴ)
+
+`[初音ミク^^(偉大なる|世界一姫様)]^_(Vocaloid)` [初音ミク^^(偉大なる|世界一姫様)]^_(Vocaloid)
 <!-- END SHARED SHOWCASE -->
 
 ## Compact Notes

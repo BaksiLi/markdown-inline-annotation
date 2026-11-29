@@ -230,17 +230,17 @@ describe("rubyToHTML — bouten", () => {
   });
   it("^_(..) under", () => {
     expect(rubyToHTML("[漢字]^_(..)")).toBe(
-      '<span class="ia-bouten ia-bouten-under" style="text-decoration-line:underline;text-underline-offset:0.15em;text-decoration-style:dotted">漢字</span>'
+      '<span class="ia-bouten ia-bouten-under" style="text-emphasis:filled dot;-webkit-text-emphasis:filled dot;text-emphasis-position:under right;-webkit-text-emphasis-position:under right">漢字</span>'
     );
   });
   it("^^(..)^_(..) both → single span with over+under classes", () => {
     expect(rubyToHTML("[漢字]^^(..)^_(..)")).toBe(
-      '<span class="ia-bouten ia-bouten-over ia-bouten-under" style="text-emphasis:filled dot;-webkit-text-emphasis:filled dot;text-emphasis-position:over right;-webkit-text-emphasis-position:over right;text-decoration-line:underline;text-underline-offset:0.15em;text-decoration-style:dotted">漢字</span>'
+      '<span class="ia-bouten ia-bouten-over ia-bouten-under" style="text-emphasis:filled dot;-webkit-text-emphasis:filled dot;text-emphasis-position:over right;-webkit-text-emphasis-position:over right;text-decoration-line:underline;text-underline-offset:0.18em;text-decoration-style:dotted">漢字</span>'
     );
   });
   it("^_(..)^^(..) reverse → same result", () => {
     expect(rubyToHTML("[漢字]^_(..)^^(..)")).toBe(
-      '<span class="ia-bouten ia-bouten-over ia-bouten-under" style="text-emphasis:filled dot;-webkit-text-emphasis:filled dot;text-emphasis-position:over right;-webkit-text-emphasis-position:over right;text-decoration-line:underline;text-underline-offset:0.15em;text-decoration-style:dotted">漢字</span>'
+      '<span class="ia-bouten ia-bouten-over ia-bouten-under" style="text-emphasis:filled dot;-webkit-text-emphasis:filled dot;text-emphasis-position:over right;-webkit-text-emphasis-position:over right;text-decoration-line:underline;text-underline-offset:0.18em;text-decoration-style:dotted">漢字</span>'
     );
   });
   it("single dot NOT bouten", () => {
@@ -265,7 +265,7 @@ describe("rubyToHTML — bouten", () => {
 describe("rubyToHTML — underline", () => {
   it("[base]^_(.-)", () => {
     expect(rubyToHTML("[base]^_(.-)" )).toBe(
-      '<span class="ia-underline" style="text-decoration-line:underline;text-underline-offset:0.15em">base</span>'
+      '<span class="ia-underline" style="text-decoration-line:underline;text-underline-offset:0.18em">base</span>'
     );
   });
   it("over slot renders overline", () => {
@@ -283,12 +283,12 @@ describe("rubyToHTML — underline", () => {
   });
   it("wavy underline ^_(.~)", () => {
     expect(rubyToHTML("[base]^_(.~)")).toBe(
-      '<span class="ia-underline ia-underline-wavy" style="text-decoration-line:underline;text-underline-offset:0.15em;text-decoration-style:wavy">base</span>'
+      '<span class="ia-underline ia-underline-wavy" style="text-decoration-line:underline;text-underline-offset:0.18em;text-decoration-style:wavy">base</span>'
     );
   });
   it("double underline ^_(.=)", () => {
     expect(rubyToHTML("[base]^_(.=)")).toBe(
-      '<span class="ia-underline ia-underline-double" style="text-decoration-line:underline;text-underline-offset:0.15em;text-decoration-style:double">base</span>'
+      '<span class="ia-underline ia-underline-double" style="text-decoration-line:underline;text-underline-offset:0.18em;text-decoration-style:double">base</span>'
     );
   });
   it(".~ in over slot renders wavy overline", () => {
@@ -297,7 +297,7 @@ describe("rubyToHTML — underline", () => {
   });
   it("overline and underline styles remain independent", () => {
     expect(rubyToHTML("[漢字]^^(.-)^_(.~)")).toBe(
-      '<span class="ia-overline" style="text-decoration-line:overline"><span class="ia-underline ia-underline-wavy" style="text-decoration-line:underline;text-underline-offset:0.15em;text-decoration-style:wavy">漢字</span></span>'
+      '<span class="ia-overline" style="text-decoration-line:overline"><span class="ia-underline ia-underline-wavy" style="text-decoration-line:underline;text-underline-offset:0.18em;text-decoration-style:wavy">漢字</span></span>'
     );
   });
   it("wavy: bouten + wavy chain ^^(..)^_(.~)", () => {
@@ -901,10 +901,10 @@ describe("inline styles", () => {
     expect(r).toContain('style="');
     expect(r).toContain("text-emphasis:filled dot");
   });
-  it("bouten under has inline text-decoration", () => {
+  it("bouten under has inline emphasis dots below", () => {
     const r = rubyToHTML("[漢字]^_(..)");
     expect(r).toContain('style="');
-    expect(r).toContain("text-decoration-style:dotted");
+    expect(r).toContain("text-emphasis-position:under right");
   });
   it("underline has inline style", () => {
     const r = rubyToHTML("[base]^_(.-)");

@@ -1,15 +1,9 @@
 import { capture } from "./lib.mjs";
-import { aggregateDownloads, downloadStats } from "./download-stats.mjs";
+import { aggregateDownloads, downloadStats, githubCli } from "./download-stats.mjs";
 
 const home = "baksili/markdown-inline-annotation";
-const github = async (endpoint, paginate = false) => {
-  const data = JSON.parse(capture("gh",
-    ["api", endpoint, ...(paginate ? ["--paginate", "--slurp"] : [])],
-    { timeout: 30000 }));
-  return paginate ? data.flat() : data;
-};
 console.log(`Reach (queried ${new Date().toISOString()})`);
-const stats = await downloadStats(github);
+const stats = await downloadStats(githubCli);
 const { downloads, availableSources, totalSources } = aggregateDownloads(stats);
 const coverage = `${availableSources}/${totalSources} sources`;
 const total = availableSources === 0 ? "unavailable"

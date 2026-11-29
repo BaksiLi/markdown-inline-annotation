@@ -1,6 +1,6 @@
 {
   "name": "obsidian-inline-annotation",
-  "version": "0.8.5",
+  "version": "0.8.6",
   "private": true,
   "description": "Render [base]^^(ruby) Inline Annotation syntax in Obsidian Reading view and Live Preview.",
   "main": "main.js",
@@ -17,12 +17,13 @@
     "build": "node esbuild.config.mjs --prod",
     "test": "node scripts/run-tests.mjs",
     "typecheck": "tsc --noEmit",
-    "check": "npm run typecheck && npm run build && npm test && node scripts/check-package.mjs",
+    "lint": "eslint src --max-warnings 0 && stylelint ../../packages/markdown-it/styles/inline-annotation.css host.css",
+    "check": "npm run typecheck && npm run lint && npm run build && npm test && node scripts/check-package.mjs",
     "install:vault": "node esbuild.config.mjs && node scripts/install-vault.mjs"
   },
   "dependencies": {
     "entities": "9.0.0",
-    "markdown-it-inline-annotation": "^0.8.5"
+    "markdown-it-inline-annotation": "^0.8.6"
   },
   "devDependencies": {
     "@codemirror/language": "^6.11.3",

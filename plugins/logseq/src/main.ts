@@ -1,5 +1,6 @@
 import "@logseq/libs";
 import { observeRubyBlocks } from "./live-render";
+import { logseqStyles } from "./styles";
 import {
   hasAnyRubyContent,
   renderMacroRuby,
@@ -12,100 +13,7 @@ function main() {
   // ---------------------------------------------------------------------------
   // CSS
   // ---------------------------------------------------------------------------
-  logseq.provideStyle(`
-    /* Base ruby */
-    ruby.ia-ruby { display: ruby; }
-    ruby.ia-ruby rt { font-size: 0.6em; line-height: 1; }
-    ruby.ia-ruby rtc rt { font-size: 0.6em; line-height: 1; }
-
-    /* Single-level positioning */
-    ruby.ia-ruby.ia-ruby-over { ruby-position: over; }
-    ruby.ia-ruby.ia-ruby-under { ruby-position: under; }
-
-    /* Double-level: nested ruby approach (Chromium doesn't support <rtc>).
-       Outer ruby = opposite side, inner ruby = first operator's side. */
-    ruby.ia-ruby.ia-ruby-double { }
-    ruby.ia-ruby.ia-ruby-double > ruby { }
-
-    /* Bouten over: real CSS text-emphasis dots */
-    span.ia-bouten.ia-bouten-over {
-      text-emphasis: filled dot;
-      -webkit-text-emphasis: filled dot;
-      text-emphasis-position: over right;
-      -webkit-text-emphasis-position: over right;
-    }
-
-    /* Bouten under: dotted underline (text-emphasis:under is clipped by Logseq) */
-    span.ia-bouten.ia-bouten-under {
-      text-decoration: underline dotted;
-      text-underline-offset: 0.15em;
-    }
-
-    /* Both: text-emphasis over + dotted underline */
-    span.ia-bouten.ia-bouten-over.ia-bouten-under {
-      text-emphasis: filled dot;
-      -webkit-text-emphasis: filled dot;
-      text-emphasis-position: over right;
-      -webkit-text-emphasis-position: over right;
-      text-decoration: underline dotted;
-      text-underline-offset: 0.15em;
-    }
-
-    /* Underline from ^_(.-) / ^_(.~) / ^_(.=) */
-    span.ia-underline {
-      text-decoration-line: underline;
-      text-underline-offset: 0.15em;
-    }
-    span.ia-overline {
-      text-decoration-line: overline;
-    }
-    span.ia-underline.ia-underline-wavy { text-decoration-style: wavy; }
-    span.ia-underline.ia-underline-double { text-decoration-style: double; }
-    span.ia-overline.ia-overline-wavy { text-decoration-style: wavy; }
-    span.ia-overline.ia-overline-double { text-decoration-style: double; }
-
-    /* Bouten over + underline: text-emphasis dots above + underline */
-    span.ia-bouten.ia-bouten-over.ia-underline {
-      text-emphasis: filled dot;
-      -webkit-text-emphasis: filled dot;
-      text-emphasis-position: over right;
-      -webkit-text-emphasis-position: over right;
-      text-decoration-line: underline;
-      text-underline-offset: 0.15em;
-    }
-
-    /* Bouten under + underline: dotted underline becomes solid */
-    span.ia-bouten.ia-bouten-under.ia-underline {
-      text-decoration-line: underline;
-      text-underline-offset: 0.15em;
-    }
-
-    /* Mixed: ruby annotation + bouten over */
-    ruby.ia-ruby-mixed.ia-bouten-over {
-      text-emphasis: filled dot;
-      -webkit-text-emphasis: filled dot;
-      text-emphasis-position: over right;
-      -webkit-text-emphasis-position: over right;
-    }
-
-    /* Mixed: ruby annotation + bouten under (dotted underline) */
-    ruby.ia-ruby-mixed.ia-bouten-under {
-      text-decoration: underline dotted;
-      text-underline-offset: 0.15em;
-    }
-
-    /* Mixed: ruby annotation + underline */
-    ruby.ia-ruby-mixed.ia-underline {
-      text-decoration-line: underline;
-      text-underline-offset: 0.15em;
-    }
-
-    /* Underline style variants (apply to both span and ruby contexts) */
-    .ia-underline-wavy { text-decoration-style: wavy; }
-    .ia-underline-double { text-decoration-style: double; }
-    .ia-overline-wavy { text-decoration-style: wavy; }
-    .ia-overline-double { text-decoration-style: double; }
-  `);
+  logseq.provideStyle(logseqStyles);
 
   // ---------------------------------------------------------------------------
   // Helpers

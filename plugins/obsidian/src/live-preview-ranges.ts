@@ -45,6 +45,13 @@ function isContainedByHostRange(model: InlineAnnotationModel, hostSkipRanges: re
   return hostSkipRanges.some((range) => range.from <= model.start && range.to >= model.end);
 }
 
+export interface InlineAnnotationLivePreviewLineRanges {
+  ranges: InlineAnnotationLivePreviewRange[];
+  // Obsidian reads the `_` in `^_(` or a `*` as an unclosed emphasis opener. When the caret
+  // shows such an annotation as source, this is where that phantom emphasis can start.
+  revealedEmphasisFrom?: number;
+}
+
 function collectAnnotationRanges(
   text: string,
   segmentStart: number,
@@ -53,8 +60,9 @@ function collectAnnotationRanges(
   options: InlineAnnotationOptions,
   baseOffset: number,
   hostSkipRanges: readonly SourceRange[]
-): InlineAnnotationLivePreviewRange[] {
+): InlineAnnotationLivePreviewLineRanges {
   const ranges: InlineAnnotationLivePreviewRange[] = [];
+  let revealedEmphasisFrom: number | undefined;
   const references: CharacterReference[] = [];
   if (text.includes("&")) projectMarkdownText(text, references);
   const models = excludeModelsStartingInReferences(
@@ -68,7 +76,9 @@ function collectAnnotationRanges(
     const from = baseOffset + model.start;
     const to = baseOffset + model.end;
 
-    if (!touchesSelection(from, to, selections)) {
+    if (touchesSelection(from, to, selections)) {
+      if (revealedEmphasisFrom === undefined && mayLeakMarkdownEmphasis(model.source)) revealedEmphasisFrom = from;
+    } else {
       ranges.push({
         from,
         to,
@@ -79,7 +89,18 @@ function collectAnnotationRanges(
     }
   }
 
-  return ranges;
+  return { ranges, revealedEmphasisFrom };
+}
+
+export function findInlineAnnotationLivePreviewLineRanges(
+  text: string,
+  selections: readonly TextSelectionRange[] = [],
+  options: InlineAnnotationOptions = OBSIDIAN_RENDER_OPTIONS,
+  baseOffset = 0,
+  hostSkipRanges: readonly SourceRange[] = collectFallbackHostMarkdownRanges(text)
+): InlineAnnotationLivePreviewLineRanges {
+  const skipRanges = mergeSourceRanges(hostSkipRanges);
+  return collectAnnotationRanges(text, 0, text.length, selections, options, baseOffset, skipRanges);
 }
 
 export function findInlineAnnotationLivePreviewRanges(
@@ -89,6 +110,5 @@ export function findInlineAnnotationLivePreviewRanges(
   baseOffset = 0,
   hostSkipRanges: readonly SourceRange[] = collectFallbackHostMarkdownRanges(text)
 ): InlineAnnotationLivePreviewRange[] {
-  const skipRanges = mergeSourceRanges(hostSkipRanges);
-  return collectAnnotationRanges(text, 0, text.length, selections, options, baseOffset, skipRanges);
+  return findInlineAnnotationLivePreviewLineRanges(text, selections, options, baseOffset, hostSkipRanges).ranges;
 }

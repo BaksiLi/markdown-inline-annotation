@@ -10,6 +10,7 @@
       "markdown-it-inline-annotation/core": ["../../packages/markdown-it/src/core.ts"],
       "markdown-it-inline-annotation/dom": ["../../packages/markdown-it/src/dom.ts"]
     },
+    "resolveJsonModule": true,
     "strict": true,
     "target": "ES2020"
   },

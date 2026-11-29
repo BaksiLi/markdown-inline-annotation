@@ -241,7 +241,7 @@ test("independent overline and underline styles use separate wrappers", () => {
   const html = inline("[漢字]^^(.-)^_(.~)");
   assert.match(
     html,
-    /<span class="ia-overline" style="text-decoration-line:overline"><span class="ia-underline ia-underline-wavy" style="text-decoration-line:underline;text-underline-offset:0\.15em;text-decoration-style:wavy">漢字<\/span><\/span>/
+    /<span class="ia-overline" style="text-decoration-line:overline"><span class="ia-underline ia-underline-wavy" style="text-decoration-line:underline;text-underline-offset:0\.18em;text-decoration-style:wavy">漢字<\/span><\/span>/
   );
 });
 
@@ -273,6 +273,13 @@ test("auto space alignment keeps phonetic readings per character", () => {
   const html = inline("[取り返す]^^(と り かえ す)", { spaceAlignment: "auto" });
   hasAll(html, ["<rt>と</rt>", "り<rp>(</rp><rt></rt>", "<rt>かえ</rt>", "す<rp>(</rp><rt></rt>"]);
   assert.equal((html.match(/<ruby/g) || []).length, 4);
+});
+
+test("auto space alignment keeps mixed-script readings per character", () => {
+  const html = inline("[喵喵喵]^^(miāo miāo miāo|meow nyā 야옹)", { spaceAlignment: "auto" });
+  hasAll(html, ["<rt>miāo</rt>", "<rt>meow</rt>", "<rt>nyā</rt>", "<rt>야옹</rt>"]);
+  assert.equal((html.match(/<rt>/g) || []).length, 6);
+  assert.equal((html.match(/ia-ruby-double/g) || []).length, 3);
 });
 
 test("two-level per-character alignment", () => {

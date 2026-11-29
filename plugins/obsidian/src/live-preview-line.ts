@@ -4,7 +4,7 @@ import {
   planInlineAnnotationLivePreviewDecorations,
 } from "./live-preview-decoration-plan";
 import { type SourceRange } from "./live-preview-host-syntax";
-import { findInlineAnnotationLivePreviewRanges, type TextSelectionRange } from "./live-preview-ranges";
+import { findInlineAnnotationLivePreviewLineRanges, type TextSelectionRange } from "./live-preview-ranges";
 import { OBSIDIAN_RENDER_OPTIONS } from "./render-options";
 
 export interface InlineAnnotationLivePreviewLineInput {
@@ -21,7 +21,7 @@ export function planInlineAnnotationLivePreviewLine(
 ): InlineAnnotationLivePreviewDecorationPlan[] {
   const baseOffset = input.baseOffset ?? 0;
   const lineEnd = input.lineEnd ?? baseOffset + input.text.length;
-  const ranges = findInlineAnnotationLivePreviewRanges(
+  const { ranges, revealedEmphasisFrom } = findInlineAnnotationLivePreviewLineRanges(
     input.text,
     input.selections ?? [],
     input.options ?? OBSIDIAN_RENDER_OPTIONS,
@@ -29,5 +29,5 @@ export function planInlineAnnotationLivePreviewLine(
     input.hostSkipRanges
   );
 
-  return planInlineAnnotationLivePreviewDecorations(ranges, lineEnd);
+  return planInlineAnnotationLivePreviewDecorations(ranges, lineEnd, revealedEmphasisFrom);
 }

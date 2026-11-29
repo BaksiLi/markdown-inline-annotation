@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createRequire } from "node:module";
 import { assertRenderFixture } from "../../../scripts/assert-render-fixture.cjs";
+import { Window } from "happy-dom";
 import { Marked } from "marked";
 import { renderInlineAnnotationsToHtml } from "markdown-it-inline-annotation/core";
 import inlineAnnotation from "marked-inline-annotation";
@@ -17,9 +18,18 @@ for (const fixture of corpus.cases) {
 const md = new Marked(inlineAnnotation());
 const vanilla = new Marked();
 test("renders the shared showcase with the core semantics", () => {
-  const examples = require("../../../docs/examples/showcase.json");
+  const examples = require("../../../docs/examples/showcase.json").flatMap((section) => section.examples);
+  const { document } = new Window();
+  const template = document.createElement("template");
+  function canonicalHtml(html) {
+    template.innerHTML = html;
+    return template.innerHTML;
+  }
+
+  // Marked owns the surrounding prose and can choose a different spelling for
+  // an HTML character reference. The DOM still has to agree with the core.
   for (const source of examples) {
-    assert.equal(md.parseInline(source), renderInlineAnnotationsToHtml(source), source);
+    assert.equal(canonicalHtml(md.parseInline(source)), canonicalHtml(renderInlineAnnotationsToHtml(source)), source);
   }
 });
 

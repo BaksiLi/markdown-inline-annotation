@@ -11,6 +11,20 @@ The portable grammar and `ia-*` HTML class contract live in the
 The plugin bundles the shared parser for inline markup and supplies the
 Logseq macros, conversion commands, and live DOM rendering.
 
+## First annotation
+
+1. Install and enable the plugin from Logseq Marketplace.
+2. Paste `[漢字]^^(かんじ)` into a bullet and leave the block to see the reading.
+3. For multiple readings in the same bullet, paste both as Logseq macros.
+
+```text
+{{renderer :ruby, 漢字, かんじ}} and {{renderer :ruby, 東京, とうきょう}}
+```
+
+Logseq may interpret multiple `^^(...)` expressions in one block as highlights.
+Right-click the bullet and use **Inline Annotation → Logseq macro** to convert a
+representable block. **Inline Annotation → Markdown** converts it back.
+
 ## Syntax
 
 | Input | Meaning |
@@ -60,6 +74,23 @@ The plugin provides three slash commands for the current or selected blocks:
 - `Ruby → HTML (one-way)`: convert macros or source to portable rendered HTML.
 
 Conversion protects inline and fenced code blocks.
+
+## Styling
+
+The plugin uses the canonical Inline Annotation stylesheet with a little more
+vertical room for Logseq's editor. These defaults can be adjusted with a custom
+CSS snippet:
+
+```css
+body {
+  --ia-rt-font-size: 0.625em;
+  --ia-rt-line-height: 1.35;
+  --ia-rt-padding-inline: 0.1em;
+  --ia-rt-padding-block: 0;
+  --ia-ruby-gap: 0.04em;
+  --ia-underline-offset: 0.18em;
+}
+```
 
 ## Host Limitations
 

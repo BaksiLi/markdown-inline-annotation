@@ -23,11 +23,17 @@ interface InlineScan {
 
 const literalHtmlTag = /^<(\/?)(a|code|pre|script|style|textarea|ruby)(?=[\s/>])/i;
 
+function isAnnotationToken(token: MarkdownIt.Token): boolean {
+  const meta: unknown = token.meta;
+  return meta !== null && typeof meta === "object" &&
+    "inlineAnnotationSource" in meta && meta.inlineAnnotationSource !== undefined;
+}
+
 function insideHostTokens(state: StateInline, scan: InlineScan): boolean {
   while (scan.readTokens < state.tokens.length) {
     const token = state.tokens[scan.readTokens++];
     if (token.type === "link_open" || token.type === "link_close") scan.linkDepth += token.nesting;
-    if (token.type !== "html_inline" || token.meta?.inlineAnnotationSource !== undefined) continue;
+    if (token.type !== "html_inline" || isAnnotationToken(token)) continue;
     const tag = literalHtmlTag.exec(token.content);
     if (!tag) continue;
     const name = tag[2].toLowerCase();
@@ -49,7 +55,7 @@ function insideAutolink(state: StateInline, scan: InlineScan, start: number): bo
 }
 
 function containsAnnotation(tokens: MarkdownIt.Token[]): boolean {
-  return tokens.some((token) => token.meta?.inlineAnnotationSource !== undefined ||
+  return tokens.some((token) => isAnnotationToken(token) ||
     (token.children !== null && containsAnnotation(token.children)));
 }
 

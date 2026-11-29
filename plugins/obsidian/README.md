@@ -12,9 +12,20 @@ bouten emphasis dots, overlines, and underlines in Obsidian.
 [重要]^^(..)^_(.~)
 ```
 
-The plugin supports Reading view and an early Live Preview replacement widget.
+The plugin supports Reading view and Live Preview.
 Both use the model from
 [`markdown-it-inline-annotation/core`](https://github.com/BaksiLi/markdown-inline-annotation/tree/main/packages/markdown-it).
+
+## First annotation
+
+1. In **Settings → Community plugins**, install and enable
+   [Inline Annotation (Ruby)](https://community.obsidian.md/plugins/inline-annotation).
+2. Paste `[漢字]^^(かんじ)` on its own line in a note.
+3. Switch to **Reading view**. You should see かんじ above 漢字. In **Live Preview**,
+   move the cursor to another line to see the result while editing.
+
+Use **Inline Annotation (Ruby) → Show syntax examples** in the command palette
+or **Syntax examples** in the plugin settings to preview and copy more examples.
 
 ## In Obsidian
 
@@ -39,7 +50,7 @@ The [source notes](examples/screenshots/) are included for repeatable captures.
 | Reading view | yes |
 | Live Preview | prototype; reveals source while editing the expression |
 | Source mode | original Markdown source |
-| Commands and settings | not yet |
+| Syntax examples | command palette and plugin settings |
 | Network access or external resources | none |
 
 The adapter uses conservative `spaceAlignment: "auto"`: phonetic readings such
@@ -73,11 +84,17 @@ The bundled stylesheet exposes a small customization surface:
 
 ```css
 body {
-  --ia-rt-font-size: 0.65em;
-  --ia-rt-line-height: 1;
-  --ia-underline-offset: 0.15em;
+  --ia-rt-font-size: 0.625em;
+  --ia-rt-line-height: 1.2;
+  --ia-rt-padding-inline: 0.1em;
+  --ia-rt-padding-block: 0;
+  --ia-underline-offset: 0.18em;
 }
 ```
+
+The values above are the defaults. The plugin builds its stylesheet from the
+canonical core CSS and `host.css`, so Reading view, Live Preview, and other
+Inline Annotation hosts keep the same typography by default.
 
 ## Development
 

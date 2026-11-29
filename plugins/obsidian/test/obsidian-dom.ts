@@ -3,6 +3,7 @@ import { Window } from "happy-dom";
 interface DomElementInfo {
   cls?: string | string[];
   text?: string;
+  attr?: Record<string, string | number | boolean>;
 }
 
 // Obsidian adds Node.createEl at runtime; mirror the subset the plugin uses.
@@ -18,6 +19,9 @@ export function createObsidianWindow(): Window {
       const names = classes.filter(Boolean);
       if (names.length > 0) element.classList.add(...names);
       if (options.text) element.textContent = options.text;
+      for (const [name, value] of Object.entries(options.attr ?? {})) {
+        if (value !== false) element.setAttribute(name, String(value));
+      }
       this.appendChild(element);
       return element;
     };

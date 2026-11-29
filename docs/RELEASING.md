@@ -1,9 +1,11 @@
 # Releases
 
-Use a short-lived branch for changes. CI runs Obsidian's official scanner lint
-alongside the integration and artifact checks. Use **Review branch** in the
-Obsidian directory when investigating a hosted review finding. The directory
-also scans each published release automatically.
+Use a short-lived branch for changes. CI validates the directory metadata with
+Obsidian's official action. The Obsidian workspace runs the official ESLint
+rules against its TypeScript source and the official Stylelint rules against
+its stylesheet. Run `npm run lint --workspace plugins/obsidian` to reproduce
+these checks locally. Use **Review branch** in the Obsidian directory for
+hosted findings. The directory scans each published release automatically.
 
 ## Prepare and publish
 
@@ -28,9 +30,15 @@ same verified files. The bare tag supports Obsidian's exact-version lookup and
 Logseq's latest-release discovery. Versions are synchronized across workspaces;
 syntax revisions are specified separately.
 
-Each npm package trusts `BaksiLi/markdown-inline-annotation` and the workflow
-`release.yml`. Tagged releases publish the core first, then the Marked adapter.
+Configure Trusted Publishing for each npm package with
+`BaksiLi/markdown-inline-annotation` and `release.yml`. Tagged releases publish
+the core first, then the Marked adapter.
 Marketplace uses GitHub OIDC for the same workflow and the `baksili` publisher.
+
+An npm Trusted Publisher must complete its first successful publish within two
+days. If npm returns `E404` while publishing a package that already exists,
+check the package's Trusted Publisher status. An expired connection needs to
+be recreated before retrying the original verified artifacts.
 
 The first Marked tarball (0.8.4) was published separately from the
 [main CI build](https://github.com/BaksiLi/markdown-inline-annotation/actions/runs/44242005815).
@@ -68,16 +76,17 @@ npm run release:status
 ```
 
 The status command leads with total cross-platform downloads, then each
-platform's own counter: Obsidian's official cumulative count; npm core downloads since first
-publication and for the last
-reported month; Marketplace downloads and installs separately; and Logseq ZIP
-downloads across the old and current repositories. It also reports stars,
-forks, and directory handover state.
+platform's own counter: Obsidian's official cumulative count; downloads of the
+core and Marked npm packages since first publication and for the last reported
+month; Marketplace downloads and installs separately; Logseq ZIP downloads
+across the old and current repositories; and SilverBullet preview downloads of
+the Library Manager manifest and trial ZIP. It also reports stars, forks, and
+directory handover state.
 
-The total adds those four cumulative download counters. The npm monthly
-subtotal is already included; Marketplace installs use a separate metric.
+The total adds those six cumulative download counters. The npm monthly
+subtotals are already included; Marketplace installs use a separate metric.
 Other GitHub assets are excluded because their platform counters are already
-represented.
+represented, and the SilverBullet plug files are fetched after the manifest.
 
 The README's **3.3k+ downloads** badge is a rounded-down snapshot from
 2026-11-18:

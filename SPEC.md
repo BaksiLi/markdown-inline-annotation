@@ -212,6 +212,7 @@ Canonical HTML classes (default prefix `ia-`), shared by every implementation:
 | --- | --- |
 | Ruby | `ia-ruby`, plus `ia-ruby-over` or `ia-ruby-under` |
 | Nested two-level ruby | outer ruby also carries `ia-ruby-double` |
+| Per-character rubies under one shared annotation | the inner rubies sit in a `span.ia-ruby-group`, displayed `inline-block` with `line-height: 1` |
 | Ruby + decoration | ruby also carries `ia-ruby-mixed` plus the decoration class |
 | Bouten | `ia-bouten`, plus `ia-bouten-over` and/or `ia-bouten-under` |
 | Underline (under slot) | `ia-underline`, plus `ia-underline-wavy` or `ia-underline-double` |

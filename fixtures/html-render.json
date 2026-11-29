@@ -136,7 +136,10 @@
       "name": "Ordinary glosses that coincide with object properties stay ruby text",
       "assertionType": "semantic",
       "input": "[term]^^(constructor) [term]^_(toString)",
-      "contains": ["<rt>constructor</rt>", "<rt>toString</rt>"]
+      "contains": [
+        "<rt>constructor</rt>",
+        "<rt>toString</rt>"
+      ]
     },
     {
       "id": "ruby-mixed-chain",
@@ -270,6 +273,56 @@
         {
           "pattern": "ia-ruby-double",
           "count": 3
+        }
+      ],
+      "assertionType": "rendering-policy",
+      "options": {
+        "spaceAlignment": "always"
+      }
+    },
+    {
+      "id": "align-shared-annotation-group",
+      "category": "alignment",
+      "name": "per-character readings under one shared annotation",
+      "input": "[學校]^^(학 교)^_(school)",
+      "contains": [
+        "<rt>학</rt>",
+        "<rt>교</rt>",
+        "class=\"ia-ruby-group\"",
+        "<rt>school</rt>"
+      ],
+      "counts": [
+        {
+          "pattern": "ia-ruby-group",
+          "count": 1
+        },
+        {
+          "pattern": "ia-ruby-double",
+          "count": 1
+        }
+      ],
+      "assertionType": "rendering-policy",
+      "options": {
+        "spaceAlignment": "always"
+      }
+    },
+    {
+      "id": "align-per-character-astral",
+      "category": "alignment",
+      "name": "per-character alignment over supplementary-plane characters",
+      "input": "[𤾓𢆥𥪞𡎝𠊛些]^^(trăm năm trong cõi người ta)",
+      "contains": [
+        "𤾓<rp>(</rp><rt>trăm</rt>",
+        "𢆥<rp>(</rp><rt>năm</rt>",
+        "𥪞<rp>(</rp><rt>trong</rt>",
+        "𡎝<rp>(</rp><rt>cõi</rt>",
+        "𠊛<rp>(</rp><rt>người</rt>",
+        "些<rp>(</rp><rt>ta</rt>"
+      ],
+      "counts": [
+        {
+          "pattern": "<ruby",
+          "count": 6
         }
       ],
       "assertionType": "rendering-policy",

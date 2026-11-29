@@ -16,9 +16,12 @@ export interface RenderOutput<Content> {
 }
 
 const lineStyles = new Map<string, UnderlineStyle>([[".-", "solid"], [".~", "wavy"], [".=", "double"]]);
-const underlineOffset = "text-underline-offset:0.15em";
+const underlineOffset = "text-underline-offset:0.18em";
+const groupStyle = "display:inline-block;line-height:1";
 const boutenOverStyle =
   "text-emphasis:filled dot;-webkit-text-emphasis:filled dot;text-emphasis-position:over right;-webkit-text-emphasis-position:over right";
+const boutenUnderStyle =
+  "text-emphasis:filled dot;-webkit-text-emphasis:filled dot;text-emphasis-position:under right;-webkit-text-emphasis-position:under right";
 
 export function unescapeMarkup(value: string): string {
   return value.replace(/\\(.)/g, "$1");
@@ -40,10 +43,17 @@ function decorationClasses(prefix: string, decoration: InlineAnnotationDecoratio
   return style === "solid" ? base : `${base} ${base}-${style}`;
 }
 
-function decorationStyle(decoration: InlineAnnotationDecoration, standalone = false): string {
+/**
+ * CSS draws one set of emphasis marks per element, so dots below use
+ * text-emphasis only when nothing claims the dots above. Otherwise, and on
+ * ruby (whose annotation text would inherit the marks), a dotted underline
+ * stands in for them.
+ */
+function decorationStyle(decoration: InlineAnnotationDecoration, standalone = false, dotsBelow = false): string {
   const { position } = decoration;
   if (decoration.kind === "bouten") {
     if (position === "over") return boutenOverStyle;
+    if (dotsBelow) return boutenUnderStyle;
     return standalone
       ? `text-decoration-line:underline;${underlineOffset};text-decoration-style:dotted`
       : `text-decoration:underline dotted;${underlineOffset}`;
@@ -66,6 +76,10 @@ function alignedParts(value: string, baseLength: number, policy: ResolvedOptions
 interface RubyLevel {
   value: string;
   position: AnnotationPosition;
+}
+
+function hasRubySlot(model: InlineAnnotationModel): boolean {
+  return model.slots.some((slot) => classifyInlineAnnotationSlot(slot.raw, slot.position).kind === "ruby");
 }
 
 interface RenderFrame<Content> {
@@ -95,22 +109,33 @@ export class AnnotationRenderer<Content> {
     return this.output.ruby(base, value, classes, style, this.open, this.close);
   }
 
+  /**
+   * The base of an outer ruby has to be one atomic box. Chromium stretches a
+   * nested ruby to the outer column when the outer reading is wider, but
+   * leaves the inner reading at the start of the stretched box, so the two
+   * readings drift apart. An inline block keeps each reading with its base.
+   */
+  private group(content: Content): Content {
+    return this.output.span(content, `${this.prefix}-ruby-group`, this.options.inlineStyles ? groupStyle : "");
+  }
+
   private decorations(base: Content, decorations: InlineAnnotationDecoration[]): Content {
     const bouten = decorations.some((decoration) => decoration.kind === "bouten");
     const rootClass = bouten ? `${this.prefix}-bouten` : "";
     const ordered = decorations.sort((a, b) => Number(a.position === "under") - Number(b.position === "under"));
     const styles = this.options.inlineStyles;
+    const dotsBelow = !ordered.some((decoration) => decoration.kind === "bouten" && decoration.position === "over");
     // Independent wrappers let the overline and underline have different CSS styles.
     if (ordered.filter((decoration) => decoration.kind === "line" || decoration.position === "under").length > 1) {
       for (const decoration of ordered.reverse()) {
         const classes = decorationClasses(this.prefix, decoration);
         base = this.output.span(base, decoration.kind === "bouten" ? `${rootClass} ${classes}` : classes,
-          styles ? decorationStyle(decoration) : "");
+          styles ? decorationStyle(decoration, false, dotsBelow) : "");
       }
       return base;
     }
     const classes = [rootClass, ...ordered.map((decoration) => decorationClasses(this.prefix, decoration))].filter(Boolean).join(" ");
-    const style = styles ? ordered.map((decoration) => decorationStyle(decoration, true)).join(";") : "";
+    const style = styles ? ordered.map((decoration) => decorationStyle(decoration, true, dotsBelow)).join(";") : "";
     return this.output.span(base, classes, style);
   }
 
@@ -128,7 +153,7 @@ export class AnnotationRenderer<Content> {
         const b = secondParts[index];
         if (b === character) return this.ruby(glyph, a === character ? "" : a, first.position);
         if (a === character) return this.ruby(glyph, b, second.position);
-        return this.ruby(this.ruby(glyph, a, first.position), b, second.position, doubleClass);
+        return this.ruby(this.group(this.ruby(glyph, a, first.position)), b, second.position, doubleClass);
       }));
     }
 
@@ -140,11 +165,12 @@ export class AnnotationRenderer<Content> {
         const value = aligned[index] === character ? "" : aligned[index];
         return this.ruby(this.output.text(character), value, position);
       }));
-      return outer ? this.ruby(glyphs, outer.value, outer.position, doubleClass) : glyphs;
+      if (!outer) return glyphs;
+      return this.ruby(this.group(glyphs), outer.value, outer.position, doubleClass);
     }
 
     const inner = this.ruby(base, first.value, first.position);
-    return second ? this.ruby(inner, second.value, second.position, doubleClass) : inner;
+    return second ? this.ruby(this.group(inner), second.value, second.position, doubleClass) : inner;
   }
 
   model(model: InlineAnnotationModel): Content {
@@ -152,7 +178,10 @@ export class AnnotationRenderer<Content> {
     if (hasInlineAnnotation(source)) {
       const scanner = new AnnotationScanner(source, source.length, this.options.enableAbbreviated);
       const nested = scanner.find(0);
-      if (nested) return this.renderModel(model, this.renderMatches(source, scanner, nested), "");
+      if (nested) {
+        const base = this.renderMatches(source, scanner, nested, hasRubySlot(model));
+        return this.renderModel(model, base, "");
+      }
     }
     return this.renderPlainModel(model);
   }
@@ -191,7 +220,12 @@ export class AnnotationRenderer<Content> {
     return this.output.join([rendered, ...model.overflow.map((range) => this.output.text(unescapeMarkup(range.raw)))]);
   }
 
-  private renderMatches(input: string, scanner: AnnotationScanner, first: InlineAnnotationModel): Content {
+  private renderMatches(
+    input: string,
+    scanner: AnnotationScanner,
+    first: InlineAnnotationModel,
+    insideRubyBase = false
+  ): Content {
     // All nested bases are bounded ranges of the same source. Keep delimiter
     // lookahead shared and finish parent models after their nested bases.
     const parents: RenderFrame<Content>[] = [];
@@ -213,7 +247,11 @@ export class AnnotationRenderer<Content> {
           model = nested;
           continue;
         }
-        parts.push(this.renderPlainModel(model));
+        const rendered = this.renderPlainModel(model);
+        // Once an outer ruby lays this annotation out as part of its base,
+        // it has to stay one box.
+        const inRubyBase = insideRubyBase || parents.some((frame) => hasRubySlot(frame.model));
+        parts.push(inRubyBase ? this.group(rendered) : rendered);
       } else {
         if (cursor < end) parts.push(this.output.text(unescapeMarkup(input.slice(cursor, end))));
         const rendered = parts.length === 1 ? parts[0] : this.output.join(parts);
