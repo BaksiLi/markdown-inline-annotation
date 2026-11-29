@@ -1,28 +1,48 @@
-/*
- * Inline Annotation — Obsidian reading-view stylesheet
- *
- * Mirrors the canonical ia-* class contract used by the markdown-it and
- * Logseq implementations. The core renderer emits inline styles for critical
- * positioning, but Obsidian still needs this stylesheet for stable ruby text
- * sizing and host-independent class-mode behavior.
- */
-
 body {
-  --ia-rt-font-size: 0.6em;
-  --ia-rt-line-height: 1;
-  --ia-underline-offset: 0.15em;
+  --ia-rt-font-size: 0.625em;
+  --ia-rt-line-height: 1.2;
+  --ia-rt-padding-inline: 0.1em;
+  --ia-rt-padding-block: 0;
+  --ia-ruby-group-line-height: 1;
+  --ia-ruby-gap: 0em;
+  --ia-underline-offset: 0.18em;
 }
+
+/*
+ * Inline Annotation — canonical reference stylesheet
+ *
+ * Class contract shared by every Inline Annotation implementation
+ * (markdown-it, Logseq, Obsidian, future remark/unified).
+ *
+ * The default class prefix is `ia-`. If you pass a custom `classPrefix`,
+ * adapt these selectors accordingly.
+ *
+ * This stylesheet makes class-mode output (inlineStyles: false) render
+ * identically to the default inline-style output. The over/under
+ * positions are declared explicitly on BOTH slots because `ruby-position`
+ * is a CSS inherited property: a nested over-ruby inside an under-ruby
+ * would otherwise inherit `under` and drop both annotations below the base.
+ */
 
 ruby.ia-ruby {
   display: ruby;
 }
 
-ruby.ia-ruby rt,
-ruby.ia-ruby rtc rt {
+ruby.ia-ruby rt {
   font-size: var(--ia-rt-font-size);
   line-height: var(--ia-rt-line-height);
+  padding-inline: var(--ia-rt-padding-inline);
+  padding-block: var(--ia-rt-padding-block);
 }
 
+/* Keep inherited emphasis marks on the base characters only. */
+ruby.ia-ruby rt,
+ruby.ia-ruby rp {
+  text-emphasis: none;
+  -webkit-text-emphasis: none;
+}
+
+/* Explicit positioning — required to break ruby-position inheritance. */
 ruby.ia-ruby.ia-ruby-over {
   ruby-position: over;
 }
@@ -31,6 +51,29 @@ ruby.ia-ruby.ia-ruby-under {
   ruby-position: under;
 }
 
+/* Center readings and keep adjacent readings from touching.
+   Empty slots (kana okurigana in aligned ruby) get no padding. */
+ruby.ia-ruby {
+  ruby-align: center;
+}
+
+ruby.ia-ruby + ruby.ia-ruby {
+  margin-inline-start: var(--ia-ruby-gap);
+}
+
+ruby.ia-ruby.ia-ruby-over > rt:empty,
+ruby.ia-ruby.ia-ruby-under > rt:empty {
+  padding-inline: 0;
+}
+
+/* Per-character readings under one shared annotation. The box lets the
+   shared annotation measure the readings inside it. */
+span.ia-ruby-group {
+  display: inline-block;
+  line-height: var(--ia-ruby-group-line-height);
+}
+
+/* Bouten (emphasis dots) above. */
 span.ia-bouten.ia-bouten-over {
   text-emphasis: filled dot;
   -webkit-text-emphasis: filled dot;
@@ -38,11 +81,16 @@ span.ia-bouten.ia-bouten-over {
   -webkit-text-emphasis-position: over right;
 }
 
+/* Bouten below. */
 span.ia-bouten.ia-bouten-under {
-  text-decoration: underline dotted;
-  text-underline-offset: var(--ia-underline-offset);
+  text-emphasis: filled dot;
+  -webkit-text-emphasis: filled dot;
+  text-emphasis-position: under right;
+  -webkit-text-emphasis-position: under right;
 }
 
+/* Bouten above + below: one element carries one set of marks, so a dotted
+ * underline stands in for the dots below. */
 span.ia-bouten.ia-bouten-over.ia-bouten-under {
   text-emphasis: filled dot;
   -webkit-text-emphasis: filled dot;
@@ -52,20 +100,8 @@ span.ia-bouten.ia-bouten-over.ia-bouten-under {
   text-underline-offset: var(--ia-underline-offset);
 }
 
-span.ia-bouten.ia-bouten-over.ia-underline {
-  text-emphasis: filled dot;
-  -webkit-text-emphasis: filled dot;
-  text-emphasis-position: over right;
-  -webkit-text-emphasis-position: over right;
-  text-decoration-line: underline;
-  text-underline-offset: var(--ia-underline-offset);
-}
-
-span.ia-bouten.ia-bouten-under.ia-underline {
-  text-decoration-line: underline;
-  text-underline-offset: var(--ia-underline-offset);
-}
-
+/* Line marks: .- solid, .~ wavy, .= double.
+ * The slot picks the side — over renders as an overline, under as an underline. */
 span.ia-underline {
   text-decoration-line: underline;
   text-underline-offset: var(--ia-underline-offset);
@@ -75,27 +111,24 @@ span.ia-overline {
   text-decoration-line: overline;
 }
 
-span.ia-overline.ia-underline {
-  text-decoration-line: overline underline;
-  text-underline-offset: var(--ia-underline-offset);
-}
-
-.ia-underline-wavy {
-  text-decoration-style: wavy;
-}
-
+.ia-underline-wavy,
 .ia-overline-wavy {
   text-decoration-style: wavy;
 }
 
-.ia-underline-double {
-  text-decoration-style: double;
-}
-
+.ia-underline-double,
 .ia-overline-double {
   text-decoration-style: double;
 }
 
+/* Both sides at once: a single text-decoration-line must carry both keywords,
+ * otherwise the two declarations collide and one line is dropped. The combined
+ * selector below outranks the single-side rules above. */
+span.ia-overline.ia-underline {
+  text-decoration-line: overline underline;
+}
+
+/* Ruby annotation combined with a decoration modifier. */
 ruby.ia-ruby-mixed.ia-bouten-over {
   text-emphasis: filled dot;
   -webkit-text-emphasis: filled dot;
@@ -117,10 +150,10 @@ ruby.ia-ruby-mixed.ia-overline {
   text-decoration-line: overline;
 }
 
-ruby.ia-ruby-mixed.ia-overline.ia-underline {
-  text-decoration-line: overline underline;
-  text-underline-offset: var(--ia-underline-offset);
-}
+/*
+ * Obsidian host additions. The build prepends the canonical Inline Annotation
+ * stylesheet, so typography and decoration rules have one shared source.
+ */
 
 .ia-live-preview-widget {
   display: inline;
@@ -129,4 +162,25 @@ ruby.ia-ruby-mixed.ia-overline.ia-underline {
 .markdown-source-view.mod-cm6 .ia-live-preview-markdown-reset,
 .markdown-source-view.mod-cm6 .ia-live-preview-markdown-reset .cm-em {
   font-style: normal;
+}
+
+.ia-examples {
+  list-style: none;
+  padding: 0;
+}
+
+.ia-examples li + li {
+  margin-top: 1em;
+}
+
+.ia-examples p {
+  margin: 0 0 0.5em;
+  line-height: 1.6;
+}
+
+.ia-examples textarea {
+  width: 100%;
+  font-family: var(--font-monospace);
+  resize: none;
+  overflow: auto hidden;
 }

@@ -1,0 +1,34 @@
+/*
+ * Obsidian host additions. The build prepends the canonical Inline Annotation
+ * stylesheet, so typography and decoration rules have one shared source.
+ */
+
+.ia-live-preview-widget {
+  display: inline;
+}
+
+.markdown-source-view.mod-cm6 .ia-live-preview-markdown-reset,
+.markdown-source-view.mod-cm6 .ia-live-preview-markdown-reset .cm-em {
+  font-style: normal;
+}
+
+.ia-examples {
+  list-style: none;
+  padding: 0;
+}
+
+.ia-examples li + li {
+  margin-top: 1em;
+}
+
+.ia-examples p {
+  margin: 0 0 0.5em;
+  line-height: 1.6;
+}
+
+.ia-examples textarea {
+  width: 100%;
+  font-family: var(--font-monospace);
+  resize: none;
+  overflow: auto hidden;
+}

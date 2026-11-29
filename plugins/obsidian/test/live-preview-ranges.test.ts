@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
+import { findInlineAnnotationModels } from "markdown-it-inline-annotation/core";
+import showcase from "../../../docs/examples/showcase.json";
 import { createObsidianWindow } from "./obsidian-dom";
 import {
   collectFallbackHostMarkdownRanges,
@@ -14,6 +16,8 @@ import { planInlineAnnotationLivePreviewDecorations } from "../src/live-preview-
 import { planInlineAnnotationLivePreviewLine } from "../src/live-preview-line";
 import { findInlineAnnotationLivePreviewRanges } from "../src/live-preview-ranges";
 import { renderAnnotation } from "../src/render-dom";
+
+const sharedExamples = showcase.flatMap((section) => section.examples);
 
 function renderRangeHtml(range: ReturnType<typeof findInlineAnnotationLivePreviewRanges>[number]): string {
   const window = createObsidianWindow();
@@ -107,6 +111,21 @@ test("resets emphasis after a reading containing asterisks", () => {
   assert.equal(ranges[0].resetMarkdownEmphasisAfter, true);
 });
 
+test("resets emphasis from an under annotation shown as source under the caret", () => {
+  const text = "A [學校]^^(학 교)^_(school) after";
+  const caret = text.indexOf("[");
+  const plans = planInlineAnnotationLivePreviewLine({ text, selections: [{ from: 50 + caret, to: 50 + caret }], baseOffset: 50 });
+
+  assert.deepEqual(plans, [{ type: "reset-emphasis", from: 50 + caret, to: 50 + text.length }]);
+});
+
+test("leaves a revealed over-only annotation without an emphasis reset", () => {
+  const text = "A [漢字]^^(かんじ) after";
+  const caret = text.indexOf("[");
+
+  assert.deepEqual(planInlineAnnotationLivePreviewLine({ text, selections: [{ from: caret, to: caret }] }), []);
+});
+
 test("lets the host own code, links, embeds, math, and HTML", () => {
   const ranges = findInlineAnnotationLivePreviewRanges(
     [
@@ -184,17 +203,18 @@ test("recognizes a nested annotation as one outer edit range", () => {
 
 test("recognizes examples in the Obsidian showcase", () => {
   const showcase = readFileSync("examples/obsidian-showcase.md", "utf8");
-  const sharedExamples: string[] = JSON.parse(readFileSync("../../docs/examples/showcase.json", "utf8"));
   for (const example of sharedExamples) {
     assert.ok(showcase.includes(example), example);
-    assert.ok(findInlineAnnotationLivePreviewRanges(example).length > 0, example);
+    const expected = findInlineAnnotationModels(example).map((model) => model.source);
+    assert.ok(expected.length > 0, example);
+    const actual = findInlineAnnotationLivePreviewRanges(example).map((range) => range.source);
+    assert.deepEqual(actual, expected, example);
   }
   const ranges = showcase.split(/\r?\n/).flatMap((line) => findInlineAnnotationLivePreviewRanges(line));
   const sources = ranges.map((range) => range.source);
 
   assert.ok(sources.includes("[對象]^^(Gegenstand)^_(Object)"));
   assert.ok(sources.includes("[取り返す]^^(と り かえ す)"));
-  assert.ok(sources.includes("[[護]^^(まも)れ]^_(プロテゴ)"));
   assert.ok(sources.includes("[a]^^(x|y|z)"));
   assert.ok(!sources.includes("[term]^^(**bold gloss**)"));
   assert.ok(!sources.includes("[code]^^(ann)"));

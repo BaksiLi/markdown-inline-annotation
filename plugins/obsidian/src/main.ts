@@ -1,5 +1,6 @@
 import { hasInlineAnnotation } from "markdown-it-inline-annotation/core";
-import { Plugin } from "obsidian";
+import { Modal, Plugin, PluginSettingTab, Setting } from "obsidian";
+import { renderSyntaxExamples } from "./examples";
 import { inlineAnnotationLivePreviewExtension } from "./live-preview";
 import { renderInlineAnnotationsInElement } from "./postprocessor";
 
@@ -22,5 +23,51 @@ export default class InlineAnnotationPlugin extends Plugin {
       renderInlineAnnotationsInElement(element, sectionSource);
     });
     this.registerEditorExtension(inlineAnnotationLivePreviewExtension());
+
+    let examples: SyntaxExamplesModal | undefined;
+    const showExamples = () => {
+      examples ??= new SyntaxExamplesModal(this.app);
+      examples.open();
+    };
+    this.addCommand({ id: "show-examples", name: "Show syntax examples", callback: showExamples });
+    this.addSettingTab(new InlineAnnotationSettingTab(this, showExamples));
+    this.register(() => examples?.close());
   }
 }
+
+class SyntaxExamplesModal extends Modal {
+  onOpen(): void {
+    this.setTitle("Inline Annotation examples");
+    this.contentEl.empty();
+    renderSyntaxExamples(this.contentEl);
+  }
+
+  onClose(): void {
+    this.contentEl.empty();
+  }
+}
+
+class InlineAnnotationSettingTab extends PluginSettingTab {
+  constructor(plugin: Plugin, private readonly showExamples: () => void) {
+    super(plugin.app, plugin);
+  }
+
+  getSettingDefinitions() {
+    return [{
+      name: examplesSettingName,
+      desc: examplesSettingDescription,
+      action: this.showExamples,
+    }];
+  }
+
+  display(): void {
+    this.containerEl.empty();
+    new Setting(this.containerEl)
+      .setName(examplesSettingName)
+      .setDesc(examplesSettingDescription)
+      .addButton((button) => button.setButtonText("Show examples").onClick(this.showExamples));
+  }
+}
+
+const examplesSettingName = "Syntax examples";
+const examplesSettingDescription = "See how annotations look and get Markdown to try in a note.";

@@ -176,6 +176,16 @@
       }
 
       /* Canonical Inline Annotation stylesheet. */
+      body {
+        --ia-rt-font-size: 0.625em;
+        --ia-rt-line-height: 1.2;
+        --ia-rt-padding-inline: 0.1em;
+        --ia-rt-padding-block: 0;
+        --ia-ruby-group-line-height: 1;
+        --ia-ruby-gap: 0em;
+        --ia-underline-offset: 0.18em;
+      }
+
       /*
        * Inline Annotation — canonical reference stylesheet
        *
@@ -197,8 +207,17 @@
       }
 
       ruby.ia-ruby rt {
-        font-size: 0.6em;
-        line-height: 1;
+        font-size: var(--ia-rt-font-size);
+        line-height: var(--ia-rt-line-height);
+        padding-inline: var(--ia-rt-padding-inline);
+        padding-block: var(--ia-rt-padding-block);
+      }
+
+      /* Keep inherited emphasis marks on the base characters only. */
+      ruby.ia-ruby rt,
+      ruby.ia-ruby rp {
+        text-emphasis: none;
+        -webkit-text-emphasis: none;
       }
 
       /* Explicit positioning — required to break ruby-position inheritance. */
@@ -210,6 +229,28 @@
         ruby-position: under;
       }
 
+      /* Center readings and keep adjacent readings from touching.
+         Empty slots (kana okurigana in aligned ruby) get no padding. */
+      ruby.ia-ruby {
+        ruby-align: center;
+      }
+
+      ruby.ia-ruby + ruby.ia-ruby {
+        margin-inline-start: var(--ia-ruby-gap);
+      }
+
+      ruby.ia-ruby.ia-ruby-over > rt:empty,
+      ruby.ia-ruby.ia-ruby-under > rt:empty {
+        padding-inline: 0;
+      }
+
+      /* Per-character readings under one shared annotation. The box lets the
+         shared annotation measure the readings inside it. */
+      span.ia-ruby-group {
+        display: inline-block;
+        line-height: var(--ia-ruby-group-line-height);
+      }
+
       /* Bouten (emphasis dots) above. */
       span.ia-bouten.ia-bouten-over {
         text-emphasis: filled dot;
@@ -218,27 +259,30 @@
         -webkit-text-emphasis-position: over right;
       }
 
-      /* Bouten below (dotted underline). */
+      /* Bouten below. */
       span.ia-bouten.ia-bouten-under {
-        text-decoration: underline dotted;
-        text-underline-offset: 0.15em;
+        text-emphasis: filled dot;
+        -webkit-text-emphasis: filled dot;
+        text-emphasis-position: under right;
+        -webkit-text-emphasis-position: under right;
       }
 
-      /* Bouten above + below. */
+      /* Bouten above + below: one element carries one set of marks, so a dotted
+       * underline stands in for the dots below. */
       span.ia-bouten.ia-bouten-over.ia-bouten-under {
         text-emphasis: filled dot;
         -webkit-text-emphasis: filled dot;
         text-emphasis-position: over right;
         -webkit-text-emphasis-position: over right;
         text-decoration: underline dotted;
-        text-underline-offset: 0.15em;
+        text-underline-offset: var(--ia-underline-offset);
       }
 
       /* Line marks: .- solid, .~ wavy, .= double.
        * The slot picks the side — over renders as an overline, under as an underline. */
       span.ia-underline {
         text-decoration-line: underline;
-        text-underline-offset: 0.15em;
+        text-underline-offset: var(--ia-underline-offset);
       }
 
       span.ia-overline {
@@ -257,16 +301,9 @@
 
       /* Both sides at once: a single text-decoration-line must carry both keywords,
        * otherwise the two declarations collide and one line is dropped. The combined
-       * selectors below outrank the single-side rules above. */
+       * selector below outranks the single-side rules above. */
       span.ia-overline.ia-underline {
         text-decoration-line: overline underline;
-      }
-
-      span.ia-bouten-under.ia-overline {
-        text-decoration: none;
-        text-decoration-line: overline underline;
-        text-decoration-style: dotted;
-        text-underline-offset: 0.15em;
       }
 
       /* Ruby annotation combined with a decoration modifier. */
@@ -279,12 +316,12 @@
 
       ruby.ia-ruby-mixed.ia-bouten-under {
         text-decoration: underline dotted;
-        text-underline-offset: 0.15em;
+        text-underline-offset: var(--ia-underline-offset);
       }
 
       ruby.ia-ruby-mixed.ia-underline {
         text-decoration-line: underline;
-        text-underline-offset: 0.15em;
+        text-underline-offset: var(--ia-underline-offset);
       }
 
       ruby.ia-ruby-mixed.ia-overline {
@@ -426,6 +463,18 @@
                 "category": "alignment",
                 "name": "two-level per-character alignment",
                 "input": "[李太白]^^(Lǐ Tài Bái|ㄌㄧˇ ㄊㄞˋ ㄅㄞˊ)"
+        },
+        {
+                "id": "align-shared-annotation-group",
+                "category": "alignment",
+                "name": "per-character readings under one shared annotation",
+                "input": "[學校]^^(학 교)^_(school)"
+        },
+        {
+                "id": "align-per-character-astral",
+                "category": "alignment",
+                "name": "per-character alignment over supplementary-plane characters",
+                "input": "[𤾓𢆥𥪞𡎝𠊛些]^^(trăm năm trong cõi người ta)"
         },
         {
                 "id": "nested-bracket-span",
@@ -635,7 +684,7 @@
         select.append(option);
       }
 
-      source.value = "駅前の[図書館]^^(としょかん)で会いましょう。\n[漢字]^^(かんじ) and cat^_(/kæt/)\n[李太白]^^(Lǐ Tài Bái|ㄌㄧˇ ㄊㄞˋ ㄅㄞˊ)\nFrege 把「函數」描述為某種 [不飽和實體]^^(unsaturated entity)：它本身帶有「空位」，需要論元來「補足」才能產生一個完整的值。\nRead [重要語句]^^(じゅうようごく|.-) before moving on.\nAn [important term]^^(..)^_(.~) in context.\nThe spell [[護]^^(まも)れ]^_(プロテゴ) appears in the text.";
+      source.value = "漢字^^(かんじ)\n[今日]^^(きょう)はいい天気ですね。\n[H₂O]^^(dihydrogen monoxide)\ncat^_(/kæt/)\n[學校]^^(학 교)^_(school)\n[李太白]^^(Lǐ Tài Bái|ㄌㄧˇ ㄊㄞˋ ㄅㄞˊ)\n[喵喵喵]^^(miāo miāo miāo|meow nyā 야옹)\n[取り返す]^^(と り かえ す)\n[𤾓𢆥𥪞𡎝𠊛些]^^(trăm năm trong cõi người ta)\n入場は[無料]^^(..)です。\n漢字^_(.-)\n漢字^_(.~)\n[[護]^^(まも)れ]^_(プロテゴ)\n[初音ミク^^(偉大なる|世界一姫様)]^_(Vocaloid)";
       render();
 
       source.addEventListener("input", () => {

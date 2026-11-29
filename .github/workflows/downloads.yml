@@ -1,0 +1,40 @@
+name: Download badge
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: download-badge
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Count downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/download-badge.mjs "$RUNNER_TEMP/downloads.json"
+      # The badges branch holds one commit with one file, so daily updates add no history.
+      - name: Publish endpoint file
+        run: |
+          mkdir "$RUNNER_TEMP/badges"
+          cd "$RUNNER_TEMP/badges"
+          git init --quiet --initial-branch badges
+          cp "$RUNNER_TEMP/downloads.json" downloads.json
+          git add downloads.json
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit --quiet -m "Update download badge"
+          git push --force \
+            "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" \
+            badges

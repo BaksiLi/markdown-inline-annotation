@@ -37,6 +37,8 @@ if (!published) {
 assert.equal(unpackJson(vsix, "extension/package.json").name, "vscode-inline-annotation");
 assert.equal(unpackJson(vsix, "extension/package.json").publisher, "baksili");
 assert.equal(unpackJson(vsix, "extension/package.json").version, version);
+assert.ok(capture("unzip", ["-l", vsix]).includes("extension/icon.png"), "VSIX must include the Marketplace icon");
+assert.ok(capture("unzip", ["-l", vsix]).includes("extension/dist/inline-annotation.css"), "VSIX must include the preview stylesheet");
 assert.equal(unpackJson(vsix, "extension/node_modules/markdown-it-inline-annotation/package.json").version, version);
 assert.ok(capture("unzip", ["-p", vsix, "extension/node_modules/markdown-it-inline-annotation/dist/core.js"])
   .includes("findInlineAnnotationModel"));

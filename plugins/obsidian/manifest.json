@@ -1,8 +1,8 @@
 {
   "id": "inline-annotation",
   "name": "Inline Annotation (Ruby)",
-  "version": "0.8.5",
-  "minAppVersion": "1.5.0",
+  "version": "0.8.6",
+  "minAppVersion": "1.5.1",
   "description": "Add ruby (furigana), translations, bouten, and line marks with [base]^^(ruby) and [base]^_(under) syntax.",
   "author": "Baksi Li",
   "isDesktopOnly": false

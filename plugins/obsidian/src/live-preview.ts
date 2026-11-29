@@ -18,7 +18,7 @@ class InlineAnnotationWidget extends WidgetType {
   toDOM(view: EditorView): HTMLElement {
     // Create in the editor's own document so popout windows keep working.
     const document = view.dom.ownerDocument;
-    const element = document.createDocumentFragment().createEl("span", { cls: "ia-live-preview-widget" });
+    const element = document.createDocumentFragment().createSpan({ cls: "ia-live-preview-widget" });
     element.append(renderAnnotation(this.model, document));
     return element;
   }

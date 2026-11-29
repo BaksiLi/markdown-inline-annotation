@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.6
+
+- Use the 0.8.6 core and its ruby layout.
+
 ## 0.8.5
 
 - Normalize the positions of inline child nodes independently of their

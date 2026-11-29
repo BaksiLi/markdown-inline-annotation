@@ -31,7 +31,7 @@ for (const fixture of fixtureCorpus.cases) {
 }
 
 test("renders the shared showcase with the core semantics", () => {
-  const examples = require("../../../docs/examples/showcase.json");
+  const examples = require("../../../docs/examples/showcase.json").flatMap((section) => section.examples);
   for (const source of examples) {
     assert.equal(render(source).trim(), `<p>${renderInlineAnnotationsToHtml(source)}</p>`, source);
   }

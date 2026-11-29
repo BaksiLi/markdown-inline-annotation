@@ -3,8 +3,12 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 
 const manifest = JSON.parse(readFileSync(new URL("../manifest.json", import.meta.url), "utf8"));
 const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+const versions = JSON.parse(readFileSync(new URL("../versions.json", import.meta.url), "utf8"));
 const main = readFileSync(new URL("../main.js", import.meta.url), "utf8");
 const buildConfig = readFileSync(new URL("../esbuild.config.mjs", import.meta.url), "utf8");
+const styles = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+const canonicalStyles = readFileSync(new URL("../../../packages/markdown-it/styles/inline-annotation.css", import.meta.url), "utf8");
+const hostStyles = readFileSync(new URL("../host.css", import.meta.url), "utf8");
 
 function sourceFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -16,10 +20,11 @@ function sourceFiles(directory) {
 
 assert.equal(manifest.id, "inline-annotation");
 assert.equal(manifest.version, pkg.version);
+assert.equal(versions[manifest.version], manifest.minAppVersion);
 assert.equal(pkg.dependencies?.["markdown-it-inline-annotation"], `^${JSON.parse(readFileSync(new URL("../../../packages/markdown-it/package.json", import.meta.url), "utf8")).version}`);
 assert.ok(existsSync(new URL("../main.js", import.meta.url)), "main.js must exist");
 assert.ok(existsSync(new URL("../styles.css", import.meta.url)), "styles.css must exist");
-assert.ok(existsSync(new URL("../versions.json", import.meta.url)), "versions.json must exist");
+assert.equal(styles, `${canonicalStyles}\n${hostStyles}`, "styles.css must be generated from the canonical and host stylesheets");
 assert.ok(!main.includes("require(\"markdown-it-inline-annotation"), "core dependency should be bundled");
 assert.ok(main.includes("require(\"@codemirror/view\")"), "CodeMirror view should stay external");
 assert.ok(buildConfig.includes("\"@codemirror/state\""), "CodeMirror state should stay external if used");

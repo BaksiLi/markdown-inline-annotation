@@ -114,7 +114,8 @@ the host limitation until its boundary is understood.
 
 Edit [the shared examples](examples/showcase.json) and run `npm run examples:sync`
 to regenerate the browser demos and the shared sections of the Obsidian showcase
-and Logseq smoke note. Logseq uses one example per block to limit conflicts
+and Logseq smoke note. The Obsidian examples dialog reads that same file at
+build time. Logseq uses one example per block to limit conflicts
 with its highlight syntax. Keep host-specific examples outside the generated
 sections. Use [the conformance fixtures](../fixtures/) for grammar, escaping,
 and source-position assertions.

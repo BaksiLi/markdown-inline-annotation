@@ -1,6 +1,6 @@
 {
   "name": "markdown-inline-annotation",
-  "version": "0.8.5",
+  "version": "0.8.6",
   "private": true,
   "description": "The Inline Annotation specification, conformance corpus, and editor integrations.",
   "license": "MIT",
@@ -26,6 +26,13 @@
   "devDependencies": {
     "@interfere/landmines": "0.1.1",
     "@vscode/vsce": "4.1.1",
-    "oxlint": "1.94.0"
+    "eslint": "9.39.5",
+    "eslint-plugin-obsidianmd": "0.6.0",
+    "oxlint": "1.94.0",
+    "stylelint": "17.6.0",
+    "stylelint-config-obsidianmd": "0.1.0"
+  },
+  "overrides": {
+    "eslint-plugin-n": "17.24.0"
   }
 }

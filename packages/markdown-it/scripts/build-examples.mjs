@@ -15,7 +15,7 @@ const root = resolve(here, "..");
 
 const md = new MarkdownIt().use(inlineAnnotationPlugin);
 
-const examples = require("../docs/examples/showcase.json");
+const sections = require("../docs/examples/showcase.json");
 
 function escapeHtml(value) {
   return value
@@ -37,10 +37,9 @@ const css = readFileSync(resolve(root, "styles/inline-annotation.css"), "utf8");
 
 const generatedNote = "Do not edit by hand. Run `npm run build:examples`.";
 
-const beforeAfterSections = examples
-  .map((source) => {
-    const rendered = md.render(source);
-    return `      <section>
+function renderExample(source) {
+  const rendered = md.render(source);
+  return `      <section>
         <div>
           <h2>Markdown</h2>
           <pre><code>${escapeHtml(source)}</code></pre>
@@ -50,6 +49,12 @@ const beforeAfterSections = examples
           <div class="rendered">${rendered.trim()}</div>
         </div>
       </section>`;
+}
+
+const beforeAfterSections = sections
+  .map(({ title, syntax, examples }) => {
+    const heading = syntax ? `${escapeHtml(title)} <code>${escapeHtml(syntax)}</code>` : escapeHtml(title);
+    return [`      <h3>${heading}</h3>`, ...examples.map(renderExample)].join("\n\n");
   })
   .join("\n\n");
 
@@ -73,6 +78,8 @@ const beforeAfterHtml = `<!doctype html>
       pre { overflow-x: auto; white-space: pre-wrap; color: #38342e; font: 0.95rem/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
       .rendered { display: flex; align-items: center; font-size: 1.6rem; }
       .rendered p { color: var(--ink); margin: 0; }
+      h3 { margin: 40px 0 0; font-size: 1.25rem; }
+      h3 code { color: var(--muted); font-size: 0.9em; }
 
       /* Canonical Inline Annotation stylesheet (generated from styles/inline-annotation.css). */
 ${css.replace(/^(?=.)/gm, "      ")}
@@ -102,7 +109,7 @@ const fixtureExamples = fixtureCorpus.cases.map(({ id, category, name, input }) 
   input,
 }));
 
-const defaultSource = examples.join("\n");
+const defaultSource = sections.flatMap((section) => section.examples).join("\n");
 const check = process.argv.includes("--check");
 
 const playgroundHtml = `<!doctype html>

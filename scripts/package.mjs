@@ -46,7 +46,7 @@ run("zip", ["-q", "-X", resolve(artifacts, "logseq-furigana-ruby.zip"), ...archi
 // VSCE needs a real dependency tree; workspace symlinks are not portable in a VSIX.
 const vscode = resolve(stage, "vscode");
 mkdirSync(vscode);
-for (const name of ["dist", "README.md", "LICENSE", "CHANGELOG.md", ".vscodeignore"]) {
+for (const name of ["dist", "README.md", "LICENSE", "CHANGELOG.md", "icon.png", ".vscodeignore"]) {
   cpSync(resolve(root, "plugins/vscode", name), resolve(vscode, name), { recursive: true });
 }
 const pkg = readJson("plugins/vscode/package.json");

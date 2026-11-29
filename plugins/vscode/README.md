@@ -11,7 +11,8 @@ overlines, and underlines in VS Code's built-in Markdown preview.
 
 The extension is a thin adapter: it installs
 [`markdown-it-inline-annotation`](https://github.com/BaksiLi/markdown-inline-annotation/tree/main/packages/markdown-it)
-through VS Code's `extendMarkdownIt` hook.
+through VS Code's `extendMarkdownIt` hook and loads the canonical
+Inline Annotation preview stylesheet.
 
 ## Scope
 

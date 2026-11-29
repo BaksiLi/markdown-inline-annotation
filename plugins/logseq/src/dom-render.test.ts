@@ -2,10 +2,13 @@ import { describe, it, expect } from "vitest";
 import { rubyToHTML } from "./parser";
 import { decorateRubyInElement, observeRubyBlocks } from "./live-render";
 import { htmlRenderFixtures } from "./spec-fixtures";
-import sharedExamples from "../../../docs/examples/showcase.json";
+import showcase from "../../../docs/examples/showcase.json";
 import parserSource from "./parser.ts?raw";
 import liveRendererSource from "./live-render.ts?raw";
 import domRendererSource from "../../../packages/markdown-it/src/dom.ts?raw";
+import { logseqStyles } from "./styles";
+
+const sharedExamples = showcase.flatMap((section) => section.examples);
 
 // Reference: what the previous innerHTML-based implementation produced for
 // renderer output. Used only as a test oracle.
@@ -94,6 +97,19 @@ describe("DOM rendering matches parsed renderer output", () => {
     expect(host.querySelector("ruby")?.outerHTML).toBe(expected.querySelector("ruby")?.outerHTML);
     expect(host.textContent).toBe(expected.textContent);
     expect(host.querySelectorAll("span")).toHaveLength(runs.length);
+  });
+});
+
+describe("Logseq host stylesheet", () => {
+  it("extends the canonical stylesheet without duplicating it", () => {
+    expect(logseqStyles).toContain("--ia-rt-font-size: 0.625em");
+    expect(logseqStyles).toContain("--ia-rt-padding-inline: 0.1em");
+    expect(logseqStyles).toContain("--ia-rt-line-height: 1.35");
+    expect(logseqStyles).toContain("--ia-ruby-gap: 0.04em");
+    expect(logseqStyles).toContain("text-emphasis: none;");
+    expect(logseqStyles).toContain("span.ia-bouten.ia-bouten-under:not(.ia-bouten-over)");
+    expect(logseqStyles).toContain("text-underline-offset: var(--ia-underline-offset) !important");
+    expect(logseqStyles.match(/ruby\.ia-ruby rt \{/g)).toHaveLength(1);
   });
 });
 

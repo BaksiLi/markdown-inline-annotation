@@ -41,6 +41,13 @@ It installs to:
 Then reload Obsidian, or disable and re-enable **Inline Annotation** in
 Community plugins.
 
+With Obsidian's [CLI](https://obsidian.md/help/cli) enabled, reload the build
+in Plugin Lab directly from your terminal.
+
+```sh
+obsidian "vault=Plugin Lab" plugin:reload id=inline-annotation
+```
+
 If the plugin appears unchanged after reinstalling, verify that Obsidian is
 opening the same vault path and that the installed directory is:
 
@@ -72,6 +79,6 @@ If ruby text appears too small for your Obsidian zoom/theme, add a CSS snippet:
 
 ```css
 body {
-  --ia-rt-font-size: 0.65em;
+  --ia-rt-font-size: 0.7em;
 }
 ```

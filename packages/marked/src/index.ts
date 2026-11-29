@@ -3,8 +3,15 @@ import {
   findInlineAnnotationModelBeforeMarkdown,
   hasInlineAnnotation,
   renderInlineAnnotationModelToHtml,
+  type InlineAnnotationModel,
   type InlineAnnotationOptions,
 } from "markdown-it-inline-annotation/core";
+
+interface InlineAnnotationToken {
+  type: "inlineAnnotation";
+  raw: string;
+  model: InlineAnnotationModel;
+}
 
 // Reserve Markdown punctuation for the host. Brackets accept the full v2 base grammar.
 const starts = /\[|[\p{L}\p{M}\p{N}\p{So}.'’-]+/gu;
@@ -50,7 +57,7 @@ export default function markedInlineAnnotation(options: InlineAnnotationOptions 
         if (this.lexer.state.inLink || this.lexer.state.inRawBlock) return;
         return candidates(source, abbreviated).next().value;
       },
-      tokenizer(source) {
+      tokenizer(source): InlineAnnotationToken | undefined {
         if (this.lexer.state.inLink || this.lexer.state.inRawBlock) return;
         if (/^www\./i.test(source)) return;
         if (source[0] !== "[" && !(abbreviated && wordAtStart.test(source))) return;
@@ -59,7 +66,8 @@ export default function markedInlineAnnotation(options: InlineAnnotationOptions 
         return { type: "inlineAnnotation", raw: model.source, model };
       },
       renderer(token) {
-        return renderInlineAnnotationModelToHtml(token.model, options);
+        // Marked dispatches this renderer for the token type emitted above.
+        return renderInlineAnnotationModelToHtml((token as InlineAnnotationToken).model, options);
       },
     }],
   };

@@ -38,8 +38,24 @@ syntax.define {
   padding: 0;
 }
 
+.ia-silverbullet-preview ruby.ia-ruby {
+  ruby-align: center;
+}
+
 .ia-silverbullet-preview ruby.ia-ruby rt {
-  font-size: 0.6em;
-  line-height: 1;
+  font-size: 0.625em;
+  line-height: 1.2;
+  padding-inline: 0.1em;
+  padding-block: 0;
+}
+
+.ia-silverbullet-preview ruby.ia-ruby rt,
+.ia-silverbullet-preview ruby.ia-ruby rp {
+  text-emphasis: none;
+  -webkit-text-emphasis: none;
+}
+
+.ia-silverbullet-preview ruby.ia-ruby > rt:empty {
+  padding-inline: 0;
 }
 ```

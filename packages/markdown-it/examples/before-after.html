@@ -18,8 +18,20 @@
       pre { overflow-x: auto; white-space: pre-wrap; color: #38342e; font: 0.95rem/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
       .rendered { display: flex; align-items: center; font-size: 1.6rem; }
       .rendered p { color: var(--ink); margin: 0; }
+      h3 { margin: 40px 0 0; font-size: 1.25rem; }
+      h3 code { color: var(--muted); font-size: 0.9em; }
 
       /* Canonical Inline Annotation stylesheet (generated from styles/inline-annotation.css). */
+      body {
+        --ia-rt-font-size: 0.625em;
+        --ia-rt-line-height: 1.2;
+        --ia-rt-padding-inline: 0.1em;
+        --ia-rt-padding-block: 0;
+        --ia-ruby-group-line-height: 1;
+        --ia-ruby-gap: 0em;
+        --ia-underline-offset: 0.18em;
+      }
+
       /*
        * Inline Annotation — canonical reference stylesheet
        *
@@ -41,8 +53,17 @@
       }
 
       ruby.ia-ruby rt {
-        font-size: 0.6em;
-        line-height: 1;
+        font-size: var(--ia-rt-font-size);
+        line-height: var(--ia-rt-line-height);
+        padding-inline: var(--ia-rt-padding-inline);
+        padding-block: var(--ia-rt-padding-block);
+      }
+
+      /* Keep inherited emphasis marks on the base characters only. */
+      ruby.ia-ruby rt,
+      ruby.ia-ruby rp {
+        text-emphasis: none;
+        -webkit-text-emphasis: none;
       }
 
       /* Explicit positioning — required to break ruby-position inheritance. */
@@ -54,6 +75,28 @@
         ruby-position: under;
       }
 
+      /* Center readings and keep adjacent readings from touching.
+         Empty slots (kana okurigana in aligned ruby) get no padding. */
+      ruby.ia-ruby {
+        ruby-align: center;
+      }
+
+      ruby.ia-ruby + ruby.ia-ruby {
+        margin-inline-start: var(--ia-ruby-gap);
+      }
+
+      ruby.ia-ruby.ia-ruby-over > rt:empty,
+      ruby.ia-ruby.ia-ruby-under > rt:empty {
+        padding-inline: 0;
+      }
+
+      /* Per-character readings under one shared annotation. The box lets the
+         shared annotation measure the readings inside it. */
+      span.ia-ruby-group {
+        display: inline-block;
+        line-height: var(--ia-ruby-group-line-height);
+      }
+
       /* Bouten (emphasis dots) above. */
       span.ia-bouten.ia-bouten-over {
         text-emphasis: filled dot;
@@ -62,27 +105,30 @@
         -webkit-text-emphasis-position: over right;
       }
 
-      /* Bouten below (dotted underline). */
+      /* Bouten below. */
       span.ia-bouten.ia-bouten-under {
-        text-decoration: underline dotted;
-        text-underline-offset: 0.15em;
+        text-emphasis: filled dot;
+        -webkit-text-emphasis: filled dot;
+        text-emphasis-position: under right;
+        -webkit-text-emphasis-position: under right;
       }
 
-      /* Bouten above + below. */
+      /* Bouten above + below: one element carries one set of marks, so a dotted
+       * underline stands in for the dots below. */
       span.ia-bouten.ia-bouten-over.ia-bouten-under {
         text-emphasis: filled dot;
         -webkit-text-emphasis: filled dot;
         text-emphasis-position: over right;
         -webkit-text-emphasis-position: over right;
         text-decoration: underline dotted;
-        text-underline-offset: 0.15em;
+        text-underline-offset: var(--ia-underline-offset);
       }
 
       /* Line marks: .- solid, .~ wavy, .= double.
        * The slot picks the side — over renders as an overline, under as an underline. */
       span.ia-underline {
         text-decoration-line: underline;
-        text-underline-offset: 0.15em;
+        text-underline-offset: var(--ia-underline-offset);
       }
 
       span.ia-overline {
@@ -101,16 +147,9 @@
 
       /* Both sides at once: a single text-decoration-line must carry both keywords,
        * otherwise the two declarations collide and one line is dropped. The combined
-       * selectors below outrank the single-side rules above. */
+       * selector below outranks the single-side rules above. */
       span.ia-overline.ia-underline {
         text-decoration-line: overline underline;
-      }
-
-      span.ia-bouten-under.ia-overline {
-        text-decoration: none;
-        text-decoration-line: overline underline;
-        text-decoration-style: dotted;
-        text-underline-offset: 0.15em;
       }
 
       /* Ruby annotation combined with a decoration modifier. */
@@ -123,12 +162,12 @@
 
       ruby.ia-ruby-mixed.ia-bouten-under {
         text-decoration: underline dotted;
-        text-underline-offset: 0.15em;
+        text-underline-offset: var(--ia-underline-offset);
       }
 
       ruby.ia-ruby-mixed.ia-underline {
         text-decoration-line: underline;
-        text-underline-offset: 0.15em;
+        text-underline-offset: var(--ia-underline-offset);
       }
 
       ruby.ia-ruby-mixed.ia-overline {
@@ -148,25 +187,64 @@
         <p>Rendered by markdown-it-inline-annotation. Do not edit by hand. Run `npm run build:examples`.</p>
       </header>
 
+      <h3>Above <code>^^</code></h3>
+
       <section>
         <div>
           <h2>Markdown</h2>
-          <pre><code>駅前の[図書館]^^(としょかん)で会いましょう。</code></pre>
+          <pre><code>漢字^^(かんじ)</code></pre>
         </div>
         <div>
           <h2>Rendered</h2>
-          <div class="rendered"><p>駅前の<ruby class="ia-ruby ia-ruby-over" style="ruby-position:over">図書館<rp>(</rp><rt>としょかん</rt><rp>)</rp></ruby>で会いましょう。</p></div>
+          <div class="rendered"><p><ruby class="ia-ruby ia-ruby-over" style="ruby-position:over">漢字<rp>(</rp><rt>かんじ</rt><rp>)</rp></ruby></p></div>
         </div>
       </section>
 
       <section>
         <div>
           <h2>Markdown</h2>
-          <pre><code>[漢字]^^(かんじ) and cat^_(/kæt/)</code></pre>
+          <pre><code>[今日]^^(きょう)はいい天気ですね。</code></pre>
         </div>
         <div>
           <h2>Rendered</h2>
-          <div class="rendered"><p><ruby class="ia-ruby ia-ruby-over" style="ruby-position:over">漢字<rp>(</rp><rt>かんじ</rt><rp>)</rp></ruby> and <ruby class="ia-ruby ia-ruby-under" style="ruby-position:under">cat<rp>(</rp><rt>/kæt/</rt><rp>)</rp></ruby></p></div>
+          <div class="rendered"><p><ruby class="ia-ruby ia-ruby-over" style="ruby-position:over">今日<rp>(</rp><rt>きょう</rt><rp>)</rp></ruby>はいい天気ですね。</p></div>
+        </div>
+      </section>
+
+      <section>
+        <div>
+          <h2>Markdown</h2>
+          <pre><code>[H₂O]^^(dihydrogen monoxide)</code></pre>
+        </div>
+        <div>
+          <h2>Rendered</h2>
+          <div class="rendered"><p><ruby class="ia-ruby ia-ruby-over" style="ruby-position:over">H₂O<rp>(</rp><rt>dihydrogen monoxide</rt><rp>)</rp></ruby></p></div>
+        </div>
+      </section>
+
+      <h3>Below <code>^_</code></h3>
+
+      <section>
+        <div>
+          <h2>Markdown</h2>
+          <pre><code>cat^_(/kæt/)</code></pre>
+        </div>
+        <div>
+          <h2>Rendered</h2>
+          <div class="rendered"><p><ruby class="ia-ruby ia-ruby-under" style="ruby-position:under">cat<rp>(</rp><rt>/kæt/</rt><rp>)</rp></ruby></p></div>
+        </div>
+      </section>
+
+      <h3>Both <code>^^ ^_</code></h3>
+
+      <section>
+        <div>
+          <h2>Markdown</h2>
+          <pre><code>[學校]^^(학 교)^_(school)</code></pre>
+        </div>
+        <div>
+          <h2>Rendered</h2>
+          <div class="rendered"><p><ruby class="ia-ruby ia-ruby-under ia-ruby-double" style="ruby-position:under"><span class="ia-ruby-group" style="display:inline-block;line-height:1"><ruby class="ia-ruby ia-ruby-over" style="ruby-position:over">學<rp>(</rp><rt>학</rt><rp>)</rp></ruby><ruby class="ia-ruby ia-ruby-over" style="ruby-position:over">校<rp>(</rp><rt>교</rt><rp>)</rp></ruby></span><rp>(</rp><rt>school</rt><rp>)</rp></ruby></p></div>
         </div>
       </section>
 
@@ -177,51 +255,101 @@
         </div>
         <div>
           <h2>Rendered</h2>
-          <div class="rendered"><p><ruby class="ia-ruby ia-ruby-under ia-ruby-double" style="ruby-position:under"><ruby class="ia-ruby ia-ruby-over" style="ruby-position:over">李<rp>(</rp><rt>Lǐ</rt><rp>)</rp></ruby><rp>(</rp><rt>ㄌㄧˇ</rt><rp>)</rp></ruby><ruby class="ia-ruby ia-ruby-under ia-ruby-double" style="ruby-position:under"><ruby class="ia-ruby ia-ruby-over" style="ruby-position:over">太<rp>(</rp><rt>Tài</rt><rp>)</rp></ruby><rp>(</rp><rt>ㄊㄞˋ</rt><rp>)</rp></ruby><ruby class="ia-ruby ia-ruby-under ia-ruby-double" style="ruby-position:under"><ruby class="ia-ruby ia-ruby-over" style="ruby-position:over">白<rp>(</rp><rt>Bái</rt><rp>)</rp></ruby><rp>(</rp><rt>ㄅㄞˊ</rt><rp>)</rp></ruby></p></div>
+          <div class="rendered"><p><ruby class="ia-ruby ia-ruby-under ia-ruby-double" style="ruby-position:under"><span class="ia-ruby-group" style="display:inline-block;line-height:1"><ruby class="ia-ruby ia-ruby-over" style="ruby-position:over">李<rp>(</rp><rt>Lǐ</rt><rp>)</rp></ruby></span><rp>(</rp><rt>ㄌㄧˇ</rt><rp>)</rp></ruby><ruby class="ia-ruby ia-ruby-under ia-ruby-double" style="ruby-position:under"><span class="ia-ruby-group" style="display:inline-block;line-height:1"><ruby class="ia-ruby ia-ruby-over" style="ruby-position:over">太<rp>(</rp><rt>Tài</rt><rp>)</rp></ruby></span><rp>(</rp><rt>ㄊㄞˋ</rt><rp>)</rp></ruby><ruby class="ia-ruby ia-ruby-under ia-ruby-double" style="ruby-position:under"><span class="ia-ruby-group" style="display:inline-block;line-height:1"><ruby class="ia-ruby ia-ruby-over" style="ruby-position:over">白<rp>(</rp><rt>Bái</rt><rp>)</rp></ruby></span><rp>(</rp><rt>ㄅㄞˊ</rt><rp>)</rp></ruby></p></div>
+        </div>
+      </section>
+
+      <h3>Alignment</h3>
+
+      <section>
+        <div>
+          <h2>Markdown</h2>
+          <pre><code>[喵喵喵]^^(miāo miāo miāo|meow nyā 야옹)</code></pre>
+        </div>
+        <div>
+          <h2>Rendered</h2>
+          <div class="rendered"><p><ruby class="ia-ruby ia-ruby-under ia-ruby-double" style="ruby-position:under"><span class="ia-ruby-group" style="display:inline-block;line-height:1"><ruby class="ia-ruby ia-ruby-over" style="ruby-position:over">喵<rp>(</rp><rt>miāo</rt><rp>)</rp></ruby></span><rp>(</rp><rt>meow</rt><rp>)</rp></ruby><ruby class="ia-ruby ia-ruby-under ia-ruby-double" style="ruby-position:under"><span class="ia-ruby-group" style="display:inline-block;line-height:1"><ruby class="ia-ruby ia-ruby-over" style="ruby-position:over">喵<rp>(</rp><rt>miāo</rt><rp>)</rp></ruby></span><rp>(</rp><rt>nyā</rt><rp>)</rp></ruby><ruby class="ia-ruby ia-ruby-under ia-ruby-double" style="ruby-position:under"><span class="ia-ruby-group" style="display:inline-block;line-height:1"><ruby class="ia-ruby ia-ruby-over" style="ruby-position:over">喵<rp>(</rp><rt>miāo</rt><rp>)</rp></ruby></span><rp>(</rp><rt>야옹</rt><rp>)</rp></ruby></p></div>
         </div>
       </section>
 
       <section>
         <div>
           <h2>Markdown</h2>
-          <pre><code>Frege 把「函數」描述為某種 [不飽和實體]^^(unsaturated entity)：它本身帶有「空位」，需要論元來「補足」才能產生一個完整的值。</code></pre>
+          <pre><code>[取り返す]^^(と り かえ す)</code></pre>
         </div>
         <div>
           <h2>Rendered</h2>
-          <div class="rendered"><p>Frege 把「函數」描述為某種 <ruby class="ia-ruby ia-ruby-over" style="ruby-position:over">不飽和實體<rp>(</rp><rt>unsaturated entity</rt><rp>)</rp></ruby>：它本身帶有「空位」，需要論元來「補足」才能產生一個完整的值。</p></div>
+          <div class="rendered"><p><ruby class="ia-ruby ia-ruby-over" style="ruby-position:over">取<rp>(</rp><rt>と</rt><rp>)</rp></ruby><ruby class="ia-ruby ia-ruby-over" style="ruby-position:over">り<rp>(</rp><rt></rt><rp>)</rp></ruby><ruby class="ia-ruby ia-ruby-over" style="ruby-position:over">返<rp>(</rp><rt>かえ</rt><rp>)</rp></ruby><ruby class="ia-ruby ia-ruby-over" style="ruby-position:over">す<rp>(</rp><rt></rt><rp>)</rp></ruby></p></div>
         </div>
       </section>
 
       <section>
         <div>
           <h2>Markdown</h2>
-          <pre><code>Read [重要語句]^^(じゅうようごく|.-) before moving on.</code></pre>
+          <pre><code>[𤾓𢆥𥪞𡎝𠊛些]^^(trăm năm trong cõi người ta)</code></pre>
         </div>
         <div>
           <h2>Rendered</h2>
-          <div class="rendered"><p>Read <ruby class="ia-ruby ia-ruby-over ia-ruby-mixed ia-underline" style="ruby-position:over;text-decoration-line:underline;text-underline-offset:0.15em">重要語句<rp>(</rp><rt>じゅうようごく</rt><rp>)</rp></ruby> before moving on.</p></div>
+          <div class="rendered"><p><ruby class="ia-ruby ia-ruby-over" style="ruby-position:over">𤾓<rp>(</rp><rt>trăm</rt><rp>)</rp></ruby><ruby class="ia-ruby ia-ruby-over" style="ruby-position:over">𢆥<rp>(</rp><rt>năm</rt><rp>)</rp></ruby><ruby class="ia-ruby ia-ruby-over" style="ruby-position:over">𥪞<rp>(</rp><rt>trong</rt><rp>)</rp></ruby><ruby class="ia-ruby ia-ruby-over" style="ruby-position:over">𡎝<rp>(</rp><rt>cõi</rt><rp>)</rp></ruby><ruby class="ia-ruby ia-ruby-over" style="ruby-position:over">𠊛<rp>(</rp><rt>người</rt><rp>)</rp></ruby><ruby class="ia-ruby ia-ruby-over" style="ruby-position:over">些<rp>(</rp><rt>ta</rt><rp>)</rp></ruby></p></div>
+        </div>
+      </section>
+
+      <h3>Marks</h3>
+
+      <section>
+        <div>
+          <h2>Markdown</h2>
+          <pre><code>入場は[無料]^^(..)です。</code></pre>
+        </div>
+        <div>
+          <h2>Rendered</h2>
+          <div class="rendered"><p>入場は<span class="ia-bouten ia-bouten-over" style="text-emphasis:filled dot;-webkit-text-emphasis:filled dot;text-emphasis-position:over right;-webkit-text-emphasis-position:over right">無料</span>です。</p></div>
         </div>
       </section>
 
       <section>
         <div>
           <h2>Markdown</h2>
-          <pre><code>An [important term]^^(..)^_(.~) in context.</code></pre>
+          <pre><code>漢字^_(.-)</code></pre>
         </div>
         <div>
           <h2>Rendered</h2>
-          <div class="rendered"><p>An <span class="ia-bouten ia-bouten-over ia-underline ia-underline-wavy" style="text-emphasis:filled dot;-webkit-text-emphasis:filled dot;text-emphasis-position:over right;-webkit-text-emphasis-position:over right;text-decoration-line:underline;text-underline-offset:0.15em;text-decoration-style:wavy">important term</span> in context.</p></div>
+          <div class="rendered"><p><span class="ia-underline" style="text-decoration-line:underline;text-underline-offset:0.18em">漢字</span></p></div>
         </div>
       </section>
 
       <section>
         <div>
           <h2>Markdown</h2>
-          <pre><code>The spell [[護]^^(まも)れ]^_(プロテゴ) appears in the text.</code></pre>
+          <pre><code>漢字^_(.~)</code></pre>
         </div>
         <div>
           <h2>Rendered</h2>
-          <div class="rendered"><p>The spell <ruby class="ia-ruby ia-ruby-under" style="ruby-position:under"><ruby class="ia-ruby ia-ruby-over" style="ruby-position:over">護<rp>(</rp><rt>まも</rt><rp>)</rp></ruby>れ<rp>(</rp><rt>プロテゴ</rt><rp>)</rp></ruby> appears in the text.</p></div>
+          <div class="rendered"><p><span class="ia-underline ia-underline-wavy" style="text-decoration-line:underline;text-underline-offset:0.18em;text-decoration-style:wavy">漢字</span></p></div>
+        </div>
+      </section>
+
+      <h3>Nested</h3>
+
+      <section>
+        <div>
+          <h2>Markdown</h2>
+          <pre><code>[[護]^^(まも)れ]^_(プロテゴ)</code></pre>
+        </div>
+        <div>
+          <h2>Rendered</h2>
+          <div class="rendered"><p><ruby class="ia-ruby ia-ruby-under" style="ruby-position:under"><span class="ia-ruby-group" style="display:inline-block;line-height:1"><ruby class="ia-ruby ia-ruby-over" style="ruby-position:over">護<rp>(</rp><rt>まも</rt><rp>)</rp></ruby></span>れ<rp>(</rp><rt>プロテゴ</rt><rp>)</rp></ruby></p></div>
+        </div>
+      </section>
+
+      <section>
+        <div>
+          <h2>Markdown</h2>
+          <pre><code>[初音ミク^^(偉大なる|世界一姫様)]^_(Vocaloid)</code></pre>
+        </div>
+        <div>
+          <h2>Rendered</h2>
+          <div class="rendered"><p><ruby class="ia-ruby ia-ruby-under" style="ruby-position:under"><span class="ia-ruby-group" style="display:inline-block;line-height:1"><ruby class="ia-ruby ia-ruby-under ia-ruby-double" style="ruby-position:under"><span class="ia-ruby-group" style="display:inline-block;line-height:1"><ruby class="ia-ruby ia-ruby-over" style="ruby-position:over">初音ミク<rp>(</rp><rt>偉大なる</rt><rp>)</rp></ruby></span><rp>(</rp><rt>世界一姫様</rt><rp>)</rp></ruby></span><rp>(</rp><rt>Vocaloid</rt><rp>)</rp></ruby></p></div>
         </div>
       </section>
     </main>

@@ -3,7 +3,11 @@ import test from "node:test";
 import { createObsidianWindow } from "./obsidian-dom";
 import fixtureCorpus from "markdown-it-inline-annotation/fixtures/html-render.json";
 import segmentBoundaryCorpus from "markdown-it-inline-annotation/fixtures/segment-boundaries.json";
+import showcase from "../../../docs/examples/showcase.json";
+import { renderSyntaxExamples } from "../src/examples";
 import { renderInlineAnnotationsInElement } from "../src/postprocessor";
+
+const showcaseExamples = showcase.flatMap((section) => section.examples);
 
 interface FixtureCorpus {
   cases: Array<{
@@ -43,6 +47,20 @@ function createTextRoot(input: string): HTMLElement {
   paragraph.textContent = input;
   return root;
 }
+
+test("syntax examples render beside the exact, read-only Markdown", () => {
+  const root = createRoot();
+  renderSyntaxExamples(root);
+
+  const examples = Array.from(root.querySelectorAll(".ia-examples li"));
+  assert.equal(examples.length, showcaseExamples.length);
+  for (const [index, example] of examples.entries()) {
+    const source = example.querySelector("textarea");
+    assert.equal(source?.value, showcaseExamples[index]);
+    assert.ok(source?.readOnly);
+    assert.ok(example.querySelector("p .ia-ruby, p .ia-bouten, p .ia-underline, p .ia-overline"));
+  }
+});
 
 function createBoundaryRoot(fixture: SegmentBoundaryCorpus["cases"][number]): HTMLElement {
   const root = createRoot("<p></p>");
@@ -103,6 +121,29 @@ test("groups ordinary word glosses", () => {
 
   assert.ok(html.includes("<rt>Truth Value</rt>"));
   assert.equal(html.split("<rt>").length - 1, 1);
+});
+
+test("keeps a word gloss under per-character readings in one group box", () => {
+  const root = createTextRoot("[真值]^^(zhēn zhí)^_(Truth Value)");
+  renderInlineAnnotationsInElement(root);
+  const outer = root.querySelector("ruby.ia-ruby-double");
+  const group = outer?.querySelector(":scope > span.ia-ruby-group");
+
+  assert.ok(group, root.innerHTML);
+  assert.deepEqual(Array.from(group.querySelectorAll(":scope > ruby > rt"), (rt) => rt.textContent), ["zhēn", "zhí"]);
+  assert.equal(outer?.querySelector(":scope > rt")?.textContent, "Truth Value");
+});
+
+test("aligns mixed-script readings under each character in Reading view", () => {
+  const root = createTextRoot("[喵喵喵]^^(miāo miāo miāo|meow nyā 야옹)");
+  renderInlineAnnotationsInElement(root);
+  const html = root.innerHTML;
+
+  assert.deepEqual(
+    Array.from(root.querySelectorAll("ruby.ia-ruby-double > rt"), (annotation) => annotation.textContent),
+    ["meow", "nyā", "야옹"],
+  );
+  assert.equal(html.split("<rt>").length - 1, 6);
 });
 
 test("aligns kana per character and hides matching readings", () => {

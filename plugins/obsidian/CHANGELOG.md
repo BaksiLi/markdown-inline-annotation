@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.6
+
+- Add **Show syntax examples** to the command palette and plugin settings.
+- Keep a revealed `^_(` from opening a stray emphasis span in Live Preview.
+- Build the stylesheet from the canonical core CSS and `host.css`, with the
+  new ruby layout. Lint with Obsidian's official ESLint and Stylelint rules.
+
 ## 0.8.5
 
 - Keep escaped pipes and line-mark glyphs literal in eligible Reading View

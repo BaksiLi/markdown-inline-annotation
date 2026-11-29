@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { aggregateDownloads, downloadStats, logseqDownloadCount, npmDownloadRanges } from "./download-stats.mjs";
+import { aggregateDownloads, compactCount, downloadStats, npmDownloadRanges, releaseAssetDownloads } from "./download-stats.mjs";
 
 const github = async () => [
-  { assets: [{ name: "logseq-furigana-ruby.zip", download_count: 5 }] },
+  { assets: [
+    { name: "logseq-furigana-ruby.zip", download_count: 5 },
+    { name: "silverbullet-library.md", download_count: 2 },
+    { name: "inline-annotation-silverbullet-trial.zip", download_count: 1 },
+    { name: "inline-annotation.js", download_count: 9 },
+  ] },
 ];
 const getJson = async (url, options) => {
   if (url.includes("community-plugin-stats")) return { "inline-annotation": { downloads: 1000 } };
@@ -30,25 +35,28 @@ test("npm lifetime periods cover leap years without gaps, overlap, or oversized 
   assert.throws(() => npmDownloadRanges("2026-05-30", "2026-05-29"));
 });
 
-test("Logseq counts only its ZIP, ignoring Obsidian files, VSIXs, and drafts", () => {
-  assert.equal(logseqDownloadCount([
+test("release asset counts include only the named assets and skip drafts", () => {
+  assert.equal(releaseAssetDownloads([
     { assets: [
       { name: "logseq-furigana-ruby.zip", download_count: 7 },
       { name: "main.js", download_count: 100 },
       { name: "extension.vsix", download_count: 50 },
     ] },
     { draft: true, assets: [{ name: "logseq-furigana-ruby.zip", download_count: 3 }] },
-  ]), 7);
-  assert.throws(() => logseqDownloadCount([
+  ], ["logseq-furigana-ruby.zip"]), 7);
+  assert.throws(() => releaseAssetDownloads([
     { assets: [{ name: "logseq-furigana-ruby.zip" }] },
-  ]), /invalid/);
+  ], ["logseq-furigana-ruby.zip"]), /invalid logseq-furigana-ruby\.zip/);
 });
 
 test("the aggregate counts downloads once without adding monthly counts or installs", async () => {
   const stats = await downloadStats(github, getJson);
-  assert.deepEqual(stats.map((item) => item.downloads), [1000, 100, 288, 10]);
+  assert.deepEqual(stats.map((item) => item.source), ["Obsidian",
+    "npm markdown-it-inline-annotation", "npm marked-inline-annotation",
+    "VS Code", "Logseq", "SilverBullet"]);
+  assert.deepEqual(stats.map((item) => item.downloads), [1000, 100, 100, 288, 10, 3]);
   assert.deepEqual(aggregateDownloads(stats),
-    { downloads: 1398, availableSources: 4, totalSources: 4 });
+    { downloads: 1501, availableSources: 6, totalSources: 6 });
 });
 
 test("a failed source keeps the aggregate visibly partial while retaining other counts", async () => {
@@ -58,10 +66,11 @@ test("a failed source keeps the aggregate visibly partial while retaining other 
   });
   assert.equal(stats[0].error, "source unavailable");
   assert.match(stats[1].text, /^100 downloads since 2026-05-29 through 2026-06-30; 30 in/);
-  assert.match(stats[2].text, /^288 downloads; 2 installs/);
-  assert.equal(stats[3].text, "10 ZIP downloads (5 original repo + 5 current repo)");
+  assert.match(stats[3].text, /^288 downloads; 2 installs/);
+  assert.equal(stats[4].text, "10 ZIP downloads (5 original repo + 5 current repo)");
+  assert.match(stats[5].text, /^3 downloads of the Library Manager manifest and trial ZIP/);
   assert.deepEqual(aggregateDownloads(stats),
-    { downloads: 398, availableSources: 3, totalSources: 4 });
+    { downloads: 501, availableSources: 5, totalSources: 6 });
 });
 
 test("no available counters cannot be mistaken for a complete zero", () => {
@@ -78,4 +87,13 @@ test("an absent official counter is an error rather than a misleading zero", asy
   const stats = await downloadStats(async () => [], async () => ({}));
   assert.match(stats.find((item) => item.source === "Obsidian").error, /invalid Obsidian/);
   assert.match(stats.find((item) => item.source === "VS Code").error, /invalid Marketplace/);
+});
+
+test("badge counts round down so they never overstate the total", () => {
+  assert.equal(compactCount(999), "999");
+  assert.equal(compactCount(1000), "1k+");
+  assert.equal(compactCount(4490), "4.4k+");
+  assert.equal(compactCount(4999), "4.9k+");
+  assert.equal(compactCount(1_250_000), "1.2M+");
+  assert.throws(() => compactCount(-1));
 });
